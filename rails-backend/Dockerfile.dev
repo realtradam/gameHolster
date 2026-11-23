@@ -1,0 +1,35 @@
+# syntax=docker/dockerfile:1
+
+# Development image for the Rails backend.
+# Production uses ./Dockerfile instead.
+
+# Make sure RUBY_VERSION matches .ruby-version and the Gemfile
+ARG RUBY_VERSION=3.3.3
+FROM ruby:$RUBY_VERSION-slim
+
+# System packages needed to install the gems:
+#   build-essential, pkg-config - compilers for gems with C extensions
+#   libpq-dev   - PostgreSQL client library, needed by the pg gem
+#   libyaml-dev - YAML library, needed by the psych gem (pulled in by debug)
+#   curl        - used by the docker-compose healthcheck
+RUN apt-get update -qq && \
+    apt-get install --no-install-recommends -y \
+      build-essential pkg-config libpq-dev libyaml-dev curl && \
+    rm -rf /var/lib/apt/lists/*
+
+WORKDIR /rails
+
+# Install gems first, in their own layer, so editing app code
+# doesn't force a full reinstall on the next build.
+COPY Gemfile Gemfile.lock ./
+RUN bundle install
+
+# Copy the app code. In development this gets covered by the
+# bind mount in docker-compose.yml, but it keeps the image usable on its own.
+COPY . .
+
+# Runs before every command: installs new gems, cleans up, prepares the database.
+ENTRYPOINT ["bin/docker-entrypoint-dev"]
+
+EXPOSE 3000
+CMD ["bin/rails", "server", "-b", "0.0.0.0"]

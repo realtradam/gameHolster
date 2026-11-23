@@ -1,19 +1,46 @@
 # docker-compose.yml
 services:
   app:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
     stdin_open: true
     tty: true
     platform: linux/amd64
     environment:
       - RAILS_ENV=development
+      - GAMES_HOST_DATABASE_HOSTNAME=db
+      - GAMES_HOST_DATABASE_USERNAME=${GAMES_HOST_DATABASE_USERNAME:-games_host}
+      - GAMES_HOST_DATABASE_PASSWORD=${GAMES_HOST_DATABASE_PASSWORD:-dev_password}
     ports:
       - 3000:3000
     volumes:
       - .:/rails
-    command: ["bin/rails", "server", "-b", "0.0.0.0"]
+      - bundle_cache:/usr/local/bundle
+    depends_on:
+      db:
+        condition: service_healthy
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:3000/healthz"]
+      test: ["CMD", "curl", "-f", "http://localhost:3000/up"]
       interval: 30s
       timeout: 10s
       retries: 5
+
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: ${GAMES_HOST_DATABASE_USERNAME:-games_host}
+      POSTGRES_PASSWORD: ${GAMES_HOST_DATABASE_PASSWORD:-dev_password}
+    ports:
+      - 127.0.0.1:5432:5432
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:
+  bundle_cache:

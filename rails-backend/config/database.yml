@@ -20,6 +20,7 @@ default: &default
   pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
   username: <%= ENV["GAMES_HOST_DATABASE_USERNAME"] %>
   password: <%= ENV["GAMES_HOST_DATABASE_PASSWORD"] %>
+  host: <%= ENV["GAMES_HOST_DATABASE_HOSTNAME"] %>
 
 development:
   <<: *default
