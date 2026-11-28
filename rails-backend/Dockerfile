@@ -1,9 +1,12 @@
 # syntax = docker/dockerfile:1
 
+# Production image for the Rails backend. Build from this folder:
+#   docker build -t gameholster-backend .
+# Development uses ./Dockerfile.dev instead.
+
 # Make sure RUBY_VERSION matches the Ruby version in .ruby-version and Gemfile
 ARG RUBY_VERSION=3.3.3
-#FROM registry.docker.com/library/ruby:$RUBY_VERSION-slim as base
-FROM registry.docker.com/library/ruby:$RUBY_VERSION-alpine3.20 as base
+FROM ruby:$RUBY_VERSION-slim AS base
 
 # Rails app lives here
 WORKDIR /rails
@@ -15,21 +18,21 @@ ENV RAILS_ENV="production" \
     BUNDLE_WITHOUT="development"
 
 # Throw-away build stage to reduce size of final image
-FROM base as build
+FROM base AS build
 
 # Install packages needed to build gems
-#RUN apt-get update -qq && \
-#    apt-get install --no-install-recommends -y build-essential git libpq-dev libvips pkg-config
-RUN apk add --update --no-cache build-base git vips postgresql-libs postgresql-dev tzdata
+RUN apt-get update -qq && \
+    apt-get install --no-install-recommends -y build-essential libpq-dev libyaml-dev pkg-config && \
+    rm -rf /var/lib/apt/lists/*
 
 # Install application gems
-COPY rails-backend/Gemfile rails-backend/Gemfile.lock ./
+COPY Gemfile Gemfile.lock ./
 RUN bundle install && \
     rm -rf ~/.bundle/ "${BUNDLE_PATH}"/ruby/*/cache "${BUNDLE_PATH}"/ruby/*/bundler/gems/*/.git && \
     bundle exec bootsnap precompile --gemfile
 
 # Copy application code
-COPY ./rails-backend .
+COPY . .
 
 # Precompile bootsnap code for faster boot times
 RUN bundle exec bootsnap precompile app/ lib/
@@ -39,23 +42,25 @@ RUN bundle exec bootsnap precompile app/ lib/
 FROM base
 
 # Install packages needed for deployment
-#RUN apt-get update -qq && \
-#    apt-get install --no-install-recommends -y curl libvips postgresql-client && \
-#    rm -rf /var/lib/apt/lists /var/cache/apt/archives
-RUN apk add --update --no-cache curl vips postgresql-client
+RUN apt-get update -qq && \
+    apt-get install --no-install-recommends -y curl postgresql-client && \
+    rm -rf /var/lib/apt/lists /var/cache/apt/archives
 
 # Copy built artifacts: gems, application
 COPY --from=build /usr/local/bundle /usr/local/bundle
 COPY --from=build /rails /rails
 
 # Run and own only the runtime files as a non-root user for security
-#RUN useradd rails --create-home --shell /bin/bash && \
-RUN adduser rails --disabled-password --shell /bin/ash && \
+RUN useradd rails --create-home --shell /bin/bash && \
     chown -R rails:rails db log storage tmp
 USER rails:rails
 
 # Entrypoint prepares the database.
 ENTRYPOINT ["/rails/bin/docker-entrypoint"]
+
+# Report the container as unhealthy if Rails stops answering /up
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+  CMD curl -fsS http://localhost:3000/up || exit 1
 
 # Start the server by default, this can be overwritten at runtime
 EXPOSE 3000
