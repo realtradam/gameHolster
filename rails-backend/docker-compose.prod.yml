@@ -1,0 +1,42 @@
+# docker-compose.prod.yml
+# Production stack for the Rails backend. Run from this folder:
+#   docker compose -f docker-compose.prod.yml up -d
+# Development uses ./docker-compose.yml instead.
+
+# Keeps this stack's containers and volumes separate from the dev stack's,
+# which would otherwise share the folder-based name "rails-backend".
+name: gameholster-prod
+
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      RAILS_ENV: production
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE:?required}
+      GAMES_HOST_DATABASE_HOSTNAME: db
+      GAMES_HOST_DATABASE_USERNAME: ${GAMES_HOST_DATABASE_USERNAME:?required}
+      GAMES_HOST_DATABASE_PASSWORD: ${GAMES_HOST_DATABASE_PASSWORD:?required}
+    volumes:
+      - storage:/rails/storage
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${GAMES_HOST_DATABASE_USERNAME:?required}
+      POSTGRES_PASSWORD: ${GAMES_HOST_DATABASE_PASSWORD:?required}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:
+  storage:
