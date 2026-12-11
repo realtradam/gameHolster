@@ -44,6 +44,10 @@ Rails.application.configure do
   # Force all access to the app over SSL, use Strict-Transport-Security, and use secure cookies.
   config.force_ssl = true
 
+  # HSTS is off because the app's hostname is shared with services that only speak plain HTTP, and
+  # browsers apply HSTS to every port on a host. `false` sends max-age=0, so browsers also forget it.
+  config.ssl_options = { hsts: false }
+
   # Log to STDOUT by default
   config.logger = ActiveSupport::Logger.new(STDOUT)
     .tap  { |logger| logger.formatter = ::Logger::Formatter.new }
