@@ -17,7 +17,10 @@
 
  Rails.application.config.middleware.insert_before 0, Rack::Cors do
    allow do
-     origins 'localhost:3000', 'localhost:5173', 'gameholster.com', 'malcz.com'
+     # Comma-separated list of exact origins from ASOBU_CORS_ORIGINS, e.g. 'localhost:5173,https://app.example.com'.
+     # An entry without a scheme matches http and https; subdomains and other ports never match.
+     # Unset or empty allows no origins.
+     origins ENV.fetch('ASOBU_CORS_ORIGINS', '').split(',').map(&:strip)
 
      resource '/api/v1/*',
        headers: :any,

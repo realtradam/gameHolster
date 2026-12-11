@@ -12,6 +12,7 @@ services:
       - ASOBU_DATABASE_HOSTNAME=db
       - ASOBU_DATABASE_USERNAME=${ASOBU_DATABASE_USERNAME:-asobu}
       - ASOBU_DATABASE_PASSWORD=${ASOBU_DATABASE_PASSWORD:-dev_password}
+      - ASOBU_CORS_ORIGINS=${ASOBU_CORS_ORIGINS:-localhost:5173}
     ports:
       - 3000:3000
     volumes:
