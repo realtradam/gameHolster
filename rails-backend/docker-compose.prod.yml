@@ -19,6 +19,9 @@ services:
       ASOBU_DATABASE_PASSWORD: ${ASOBU_DATABASE_PASSWORD:?required}
       ASOBU_CORS_ORIGINS: ${ASOBU_CORS_ORIGINS:?required}
       ASOBU_HOSTS: ${ASOBU_HOSTS:?required}
+    ports:
+      # Bound to the server's loopback address, so other machines can't connect to it directly.
+      - 127.0.0.1:13100:3000
     volumes:
       - storage:/rails/storage
     depends_on:
