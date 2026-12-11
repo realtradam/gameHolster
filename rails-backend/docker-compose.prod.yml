@@ -18,6 +18,7 @@ services:
       ASOBU_DATABASE_USERNAME: ${ASOBU_DATABASE_USERNAME:?required}
       ASOBU_DATABASE_PASSWORD: ${ASOBU_DATABASE_PASSWORD:?required}
       ASOBU_CORS_ORIGINS: ${ASOBU_CORS_ORIGINS:?required}
+      ASOBU_HOSTS: ${ASOBU_HOSTS:?required}
     volumes:
       - storage:/rails/storage
     depends_on:

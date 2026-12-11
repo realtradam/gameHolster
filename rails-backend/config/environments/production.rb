@@ -85,10 +85,9 @@ Rails.application.configure do
   config.active_record.dump_schema_after_migration = false
 
   # Enable DNS rebinding protection and other `Host` header attacks.
-  # config.hosts = [
-  #   "example.com",     # Allow requests from example.com
-  #   /.*\.example\.com/ # Allow requests from subdomains like `www.example.com`
-  # ]
+  # Comma-separated hostnames from ASOBU_HOSTS. An empty list would turn the check off, so refuse to boot.
+  config.hosts = ENV.fetch("ASOBU_HOSTS").split(",").map(&:strip).reject(&:empty?)
+  raise "ASOBU_HOSTS must list at least one host" if config.hosts.empty?
   # Skip DNS rebinding protection for the default health check endpoint.
-  # config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
+  config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
 end
