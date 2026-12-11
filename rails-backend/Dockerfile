@@ -1,7 +1,7 @@
 # syntax = docker/dockerfile:1
 
 # Production image for the Rails backend. Build from this folder:
-#   docker build -t gameholster-backend .
+#   docker build -t asobu-backend .
 # Development uses ./Dockerfile.dev instead.
 
 # Make sure RUBY_VERSION matches the Ruby version in .ruby-version and Gemfile

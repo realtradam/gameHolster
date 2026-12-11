@@ -18,19 +18,19 @@ default: &default
   # For details on connection pooling, see Rails configuration guide
   # https://guides.rubyonrails.org/configuring.html#database-pooling
   pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
-  username: <%= ENV["GAMES_HOST_DATABASE_USERNAME"] %>
-  password: <%= ENV["GAMES_HOST_DATABASE_PASSWORD"] %>
-  host: <%= ENV["GAMES_HOST_DATABASE_HOSTNAME"] %>
+  username: <%= ENV["ASOBU_DATABASE_USERNAME"] %>
+  password: <%= ENV["ASOBU_DATABASE_PASSWORD"] %>
+  host: <%= ENV["ASOBU_DATABASE_HOSTNAME"] %>
 
 development:
   <<: *default
-  database: games_host_development
+  database: asobu_development
 
   # The specified database role being used to connect to PostgreSQL.
   # To create additional roles in PostgreSQL see `$ createuser --help`.
   # When left blank, PostgreSQL will use the default role. This is
   # the same name as the operating system user running Rails.
-  #username: <%= ENV.fetch("GAMES_HOST_DATABASE_USERNAME") %>
+  #username: <%= ENV.fetch("ASOBU_DATABASE_USERNAME") %>
 
   # The password associated with the PostgreSQL role (username).
   #password:
@@ -58,7 +58,7 @@ development:
 # Do not set this db to the same as development or production.
 test:
   <<: *default
-  database: games_host_test
+  database: asobu_test
 
 # As with config/credentials.yml, you never want to store sensitive information,
 # like your database password, in your source code. If your source code is
@@ -82,5 +82,5 @@ test:
 #
 production:
   <<: *default
-  database: games_host_production
-  host: <%= ENV["GAMES_HOST_DATABASE_HOSTNAME"] %>
+  database: asobu_production
+  host: <%= ENV["ASOBU_DATABASE_HOSTNAME"] %>
