@@ -90,4 +90,7 @@ Rails.application.configure do
   raise "ASOBU_HOSTS must list at least one host" if config.hosts.empty?
   # Skip DNS rebinding protection for the default health check endpoint.
   config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
+
+  # Prevent health checks from clogging up the logs.
+  config.silence_healthcheck_path = "/up"
 end

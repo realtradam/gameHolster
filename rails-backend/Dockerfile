@@ -5,7 +5,7 @@
 # Development uses ./Dockerfile.dev instead.
 
 # Make sure RUBY_VERSION matches the Ruby version in .ruby-version and Gemfile
-ARG RUBY_VERSION=3.3.3
+ARG RUBY_VERSION=3.4.13
 FROM ruby:$RUBY_VERSION-slim AS base
 
 # Rails app lives here
