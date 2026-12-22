@@ -6,3 +6,13 @@ Currently implemented features in the backend are:
 - User authentication: users can log in using GitHub OAuth
 - Game Upload: Once a user is logged in they can upload a game which will then belong to them
 - Game Serving: Games can be played by users. The games are served under a different domain in order to make XSS attacks impossible in-case a user uploads compromised files.
+
+## Running the tests
+
+The backend uses RSpec with SimpleCov. With the dev stack running, run the suite from `rails-backend`:
+
+```
+docker compose exec app bundle exec rspec
+```
+
+Every run writes an HTML coverage report to `rails-backend/coverage/index.html` and a coverage badge to `rails-backend/coverage/coverage_badge_total.svg`. The suite has no examples yet, so the coverage figure does not mean anything for now.
