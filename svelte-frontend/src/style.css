@@ -1,0 +1,267 @@
+@import 'tailwindcss';
+@plugin 'daisyui' {
+  themes: light --default;
+}
+:root {
+  background: #fff9f2;
+  color: #492f3b;
+  font-family: 'Nunito Variable', sans-serif;
+  font-weight: 750;
+  --coral: #eb5749;
+  --line: #f1e4da;
+}
+body {
+  max-width: 1220px;
+  width: 90%;
+  margin: auto;
+  padding-bottom: 72px;
+}
+header,
+.bar,
+.brand,
+.sort,
+.message,
+h2 {
+  display: flex;
+  align-items: center;
+}
+header {
+  justify-content: space-between;
+  gap: 16px;
+  padding: 28px 0 32px;
+}
+.brand,
+h1,
+h2 {
+  font-family: Fredoka, sans-serif;
+  font-weight: 600;
+}
+.brand {
+  gap: 8px;
+  font-size: 36px;
+  letter-spacing: -1px;
+  line-height: 1;
+}
+.brand svg {
+  color: var(--coral);
+  transform: rotate(-12deg);
+  transition: transform 0.24s;
+}
+.brand:hover svg {
+  transform: rotate(9deg);
+}
+.btn,
+header .input,
+.sort {
+  border: 1px solid var(--line);
+  border-radius: 50px;
+  background: white;
+  color: inherit;
+  box-shadow: 0 3px 1px #64301908;
+  transition:
+    background 0.18s,
+    transform 0.2s,
+    box-shadow 0.2s;
+  color: inherit;
+  font-weight: 800;
+  font-size: 16px;
+  height: 48px;
+}
+.btn:not(.btn-circle) {
+  padding-inline: 22px;
+}
+.btn-circle {
+  width: 48px;
+}
+header .input {
+  width: min(40%, 440px);
+  padding: 0 20px;
+  gap: 12px;
+  color: #826f74;
+  font-weight: 650;
+}
+header input::placeholder {
+  color: #89797d;
+}
+button,
+select {
+  cursor: pointer;
+}
+header .btn svg,
+.btn[aria-pressed='true'] {
+  color: var(--coral);
+}
+.btn.active {
+  background: #ffe5de;
+  border-color: #ffc8bb;
+}
+.btn.primary {
+  background: var(--coral);
+  border: 0;
+  color: white;
+  box-shadow: 0 4px #bb4237;
+  font-size: 18px;
+  height: 50px;
+}
+.btn:hover,
+.sort:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 12px #633f461a;
+}
+.btn.primary:hover {
+  box-shadow: 0 6px #bb4237;
+  background: #f05b4d;
+}
+.btn:active {
+  transform: translateY(2px) scale(0.97);
+  box-shadow: none;
+}
+.bar {
+  margin: 36px 0 26px;
+  gap: 12px;
+}
+h2 {
+  font-size: 36px;
+  line-height: 1.15;
+  gap: 14px;
+  margin-right: auto;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+h2 span {
+  font: 850 16px 'Nunito Variable';
+  background: #f5e8df;
+  border-radius: 99px;
+  padding: 4px 12px;
+}
+.sort {
+  position: relative;
+  height: 42px;
+}
+.sort svg {
+  position: absolute;
+  left: 14px;
+  pointer-events: none;
+}
+.sort select {
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+  width: 138px;
+  padding-left: 42px;
+  border-radius: inherit;
+  font-weight: 800;
+  font-size: 15px;
+}
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 38px 2.4%;
+}
+.message {
+  padding: 70px 0;
+  flex-direction: column;
+  gap: 16px;
+  grid-column: 1/-1;
+  text-align: center;
+}
+.message h2 {
+  margin: auto;
+}
+iframe {
+  width: 100%;
+  aspect-ratio: 16/9;
+  max-height: 78vh;
+  border-radius: 22px;
+  background: white;
+}
+p {
+  margin: 16px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 950px) {
+  .shelf {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 680px) {
+  header {
+    flex-wrap: wrap;
+    padding: 20px 0;
+  }
+  .brand {
+    font-size: 29px;
+  }
+  header .input {
+    width: 100%;
+    order: 1;
+    height: 44px;
+  }
+  .shelf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 4%;
+  }
+  .bar {
+    margin: 24px 0 18px;
+    gap: 6px;
+  }
+  h2 {
+    font-size: 25px;
+    gap: 6px;
+  }
+  h2 span {
+    font-size: 13px;
+    padding: 3px 8px;
+  }
+  .btn.btn-circle {
+    width: 38px;
+    height: 38px;
+  }
+  header .btn:not(.btn-circle) {
+    font-size: 14px;
+    padding-inline: 14px;
+    height: 42px;
+  }
+  .sort select {
+    width: 115px;
+    padding-left: 32px;
+    font-size: 13px;
+  }
+  .sort svg {
+    left: 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::after,
+  *::before {
+    transition: none !important;
+    animation: none !important;
+  }
+  article a * {
+    transform: none !important;
+  }
+}
+
+/* Let Safari own vertical scrolling; the carousel handles horizontal drags. */
+@media (max-width: 680px) {
+  html:has(.orbit) {
+    scroll-snap-type: y proximity;
+  }
+  body:has(.orbit) {
+    padding-bottom: 0;
+  }
+  body:has(.orbit) header {
+    scroll-snap-align: start;
+  }
+  .bar:has(+ .orbit) {
+    scroll-snap-align: start;
+    scroll-margin-top: 18px;
+    margin-bottom: 0;
+  }
+  .orbit {
+    min-height: calc(100dvh - 60px);
+    justify-content: center;
+  }
+}

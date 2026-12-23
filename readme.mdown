@@ -7,6 +7,34 @@ Currently implemented features in the backend are:
 - Game Upload: Once a user is logged in they can upload a game which will then belong to them
 - Game Serving: Games can be played by users. The games are served under a different domain in order to make XSS attacks impossible in-case a user uploads compromised files.
 
+## Asobu arcade (Step 2.5)
+
+The Svelte 5 app is independent of the legacy React client. With the Rails stack on port 3000, run `npm ci` then `npm run dev` inside `svelte-frontend`. Open http://localhost:5173 (not the numeric IP). Allow that origin in Rails `ASOBU_CORS_ORIGINS`. Run `npm run check` and `npm run build` in the same directory.
+
+Optional Vite `.env.local` settings (public, never put secrets here):
+
+- `VITE_API_ORIGIN` defaults to http://localhost:3000 in dev; production defaults to the frontend origin.
+- `VITE_GAME_ORIGIN` defaults to http://127.0.0.1:3000 in dev. Production requires a separate, cookie-free origin serving `/game` only. Use origins without trailing slashes.
+- `VITE_GITHUB_CLIENT_ID` enables the login link at `/#studio`. Point GitHub's callback at Rails `/api/v1/auth/callback` and Rails `ROOT_DOMAIN` at the frontend origin. Serve `/closewindow` via the SPA fallback.
+
+`vite.config.ts` has two extra modes for previewing on a phone over private HTTPS. Both proxy to Rails on `127.0.0.1:3000`, accept only `GET`, and strip cookies and credentials, so sign-in and uploads do not work through them.
+
+- `phone` runs the dev server on `127.0.0.1:4174` and proxies the games list and artwork. Put an HTTPS reverse proxy in front of it on port 8444: hot reload connects to `wss://<host>:8444`. Set `VITE_API_ORIGIN` to that HTTPS origin and `VITE_GAME_ORIGIN` to the HTTPS origin of the `game-files` server.
+- `game-files` applies to `vite preview` and proxies only `/game/...` files, with a sandbox policy. Give it its own HTTPS port, separate from the app.
+
+For example, with proxies `https://<host>:8444` → `127.0.0.1:4174` and `https://<host>:8445` → `127.0.0.1:4175`:
+
+```
+export VITE_API_ORIGIN=https://<host>:8444 VITE_GAME_ORIGIN=https://<host>:8445
+export __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS=<host>
+npx vite --mode phone
+npx vite preview --mode game-files --host 127.0.0.1 --port 4175
+```
+
+Vite rejects unknown host names, hence the allowed-hosts variable. `vite preview` needs an existing build (`npm run build`).
+
+Keep this deployment private until the roadmap's serving and login changes land. The studio is separate from player navigation, not an authorization boundary. Rails currently accepts any authenticated uploader and returns drafts in the games API; only the UI filters them. Favorites are device-local.
+
 ## Running the tests
 
 The backend uses RSpec with SimpleCov. With the dev stack running, run the suite from `rails-backend`:
