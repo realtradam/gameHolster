@@ -33,7 +33,7 @@ npx vite preview --mode game-files --host 127.0.0.1 --port 4175
 
 Vite rejects unknown host names, hence the allowed-hosts variable. `vite preview` needs an existing build (`npm run build`).
 
-Keep this deployment private until the roadmap's serving and login changes land. The studio is separate from player navigation, not an authorization boundary. Rails currently accepts any authenticated uploader and returns drafts in the games API; only the UI filters them. Favorites are device-local.
+Keep this deployment private until the roadmap's serving and login changes land. The studio is separate from player navigation, not an authorization boundary. Rails currently accepts any authenticated uploader. Drafts can be uploaded, but Rails serves only published games, so nobody can view a draft yet, not even its owner. Favorites are device-local.
 
 ## Running the tests
 
@@ -43,4 +43,4 @@ The backend uses RSpec with SimpleCov. With the dev stack running, run the suite
 docker compose exec app bundle exec rspec
 ```
 
-Every run writes an HTML coverage report to `rails-backend/coverage/index.html` and a coverage badge to `rails-backend/coverage/coverage_badge_total.svg`. The suite has no examples yet, so the coverage figure does not mean anything for now.
+Every run writes an HTML coverage report to `rails-backend/coverage/index.html` and a coverage badge to `rails-backend/coverage/coverage_badge_total.svg`. The suite covers uploading and serving games, including who can upload and that drafts stay hidden.

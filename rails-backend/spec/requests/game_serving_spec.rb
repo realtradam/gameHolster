@@ -1,0 +1,200 @@
+require "rails_helper"
+require_relative "../support/game_uploads"
+
+RSpec.describe "Game serving", type: :request do
+  let!(:user) { create_user }
+
+  def get_game_file(path)
+    get "/game/uploader/moon-hopper/#{path}"
+  end
+
+  describe "game files" do
+    it "serves html from the root and from a nested folder with its exact content" do
+      files = {
+        "index.html" => "<!doctype html><p>Café 月</p>",
+        "pages/help/about.html" => "<p>Über uns</p>"
+      }
+      publish_game!(user, files: files)
+
+      files.each do |path, content|
+        get_game_file(path)
+
+        expect(response).to have_http_status(:ok)
+        expect(response.media_type).to eq("text/html")
+        expect(response.charset).to eq("utf-8")
+        expect(response.body.b).to eq(content.b)
+      end
+    end
+
+    it "serves javascript, including names with several dots" do
+      files = { "game.js" => "let score = 1 < 2;", "a.min.js" => "let a='é';" }
+      publish_game!(user, files: files)
+
+      files.each do |path, content|
+        get_game_file(path)
+
+        expect(response).to have_http_status(:ok)
+        expect(response.media_type).to eq("text/javascript")
+        expect(response.body.b).to eq(content.b)
+      end
+    end
+
+    {
+      "game.js.gz" => "application/javascript",
+      "game.wasm.gz" => "application/wasm",
+      "game.data.gz" => "application/octet-stream"
+    }.each do |path, media_type|
+      it "serves #{path} still compressed, as #{media_type}" do
+        compressed = ActiveSupport::Gzip.compress("contents of #{path}")
+        publish_game!(user, files: { path => compressed })
+
+        get_game_file(path)
+
+        expect(response).to have_http_status(:ok)
+        expect(response.headers["Content-Encoding"]).to eq("gzip")
+        expect(response.media_type).to eq(media_type)
+        expect(response.body.b).to eq(compressed.b)
+      end
+    end
+
+    {
+      "style.css" => "body { color: red }",
+      "game.wasm" => "\x00asm\x01\x00\x00\x00\xFF\xFE\x80".b
+    }.each do |path, content|
+      it "serves #{path} with its exact bytes" do
+        publish_game!(user, files: { path => content })
+
+        get_game_file(path)
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body.b).to eq(content.b)
+      end
+    end
+
+    it "lets every kind of game file be framed" do
+      paths = %w[index.html game.js game.wasm.gz style.css]
+      publish_game!(user, files: paths.to_h { |path| [path, "content"] })
+
+      paths.each do |path|
+        get_game_file(path)
+
+        expect(response).to have_http_status(:ok)
+        expect(response.headers).not_to include("X-Frame-Options")
+      end
+    end
+  end
+
+  describe "images" do
+    it "serves the matching png for each type" do
+      images = %w[card char title].to_h { |type| [type, "\x89PNG\r\n\x1A\n\xFF#{type}".b] }
+      publish_game!(user, images: images.transform_keys { |type| :"#{type}_img" })
+
+      images.each do |type, content|
+        get "/api/v1/games_img/uploader/moon-hopper", params: { type: type }
+
+        expect(response).to have_http_status(:ok)
+        expect(response.media_type).to eq("image/png")
+        expect(response.body.b).to eq(content)
+      end
+    end
+  end
+
+  it "answers requests for an unknown user's games with 404", :aggregate_failures do
+    publish_game!(user)
+
+    %w[
+      /api/v1/games/nobody
+      /api/v1/games/nobody/moon-hopper
+      /api/v1/games_img/nobody/moon-hopper?type=card
+    ].each do |path|
+      get path
+
+      expect(response).to have_http_status(:not_found), path
+    end
+  end
+
+  it "has no endpoint that lists users" do
+    get "/api/v1/users/index"
+
+    expect(response).to have_http_status(:not_found)
+  end
+
+  # The digest is also the session cookie, so anyone who sees it can log in as that user.
+  it "never shows a user's session digest to visitors", :aggregate_failures do
+    publish_game!(user)
+
+    %w[
+      /api/v1/games
+      /api/v1/games/uploader
+      /api/v1/games/uploader/moon-hopper
+      /game/nobody/unknown/index.html
+      /game/uploader/unknown/index.html
+    ].each do |path|
+      get path, headers: { "Cookie" => "" }
+
+      expect(response).to have_http_status(:ok), path
+      expect(response.body).to include("moon-hopper"), path
+      expect(response.body).not_to include(user.access_token_digest), path
+    end
+  end
+
+  describe "JSON" do
+    let(:expected_game) do
+      {
+        "title" => "Moon Hopper",
+        "titleSlug" => "moon-hopper",
+        "description" => "Hop across the moon",
+        "github_link" => "https://github.com/uploader/moon-hopper",
+        "img_rendering" => "pixelated",
+        "status" => "published",
+        "tags" => [include("tag_type" => "platform", "name" => "Web")]
+      }
+    end
+    let!(:game_id) do
+      Tag.create!(tag_type: "platform", name: "Web")
+      publish_game!(
+        user,
+        description: "Hop across the moon",
+        github_link: "https://github.com/uploader/moon-hopper",
+        img_rendering: "pixelated",
+        platform_tag: ["Web"]
+      )["id"]
+    end
+
+    it "lists all games with the fields the frontends use" do
+      get "/api/v1/games"
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to contain_exactly(
+        include("id" => game_id, "user" => { "id" => user.id, "user_name" => "uploader" }, **expected_game)
+      )
+    end
+
+    it "lists a user's games with the fields the frontends use" do
+      publish_game!(create_user(user_name: "someone_else"), title: "Other Game")
+
+      get "/api/v1/games/uploader"
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to contain_exactly(include("id" => game_id, **expected_game))
+    end
+
+    it "returns game details with the fields the frontends use" do
+      get "/api/v1/games/uploader/moon-hopper"
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include("id" => game_id, **expected_game)
+    end
+
+    %w[/api/v1/games /api/v1/games/uploader].each do |path|
+      it "orders #{path} newest first" do
+        publish_game!(user, title: "Second")
+        publish_game!(user, title: "Third")
+
+        get path
+
+        expect(response.parsed_body.pluck("title")).to eq(["Third", "Second", "Moon Hopper"])
+      end
+    end
+  end
+end

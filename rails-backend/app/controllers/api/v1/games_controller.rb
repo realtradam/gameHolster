@@ -6,8 +6,7 @@ class Api::V1::GamesController < ApplicationController
   def create
     puts "----- PARAMS PLATFORM TAG ----------"
     pp params["game"]["platform_tag"]
-    user = User.find_by(access_token_digest: cookies[:session])
-    #user = User.first # temporary for debug
+    user = User.find_by(access_token_digest: cookies[:session]) if cookies[:session].present?
     if(!user)
       render json: {session: cookies[:session]}, status: 401
     else
@@ -25,7 +24,14 @@ class Api::V1::GamesController < ApplicationController
         end
       end
 
-      @game.save_zip(params[:game][:zip])
+      zip = params[:game][:zip]
+      return render json: { zip: ["is missing"] }, status: 422 if zip.blank?
+
+      begin
+        @game.save_zip(zip)
+      rescue Zip::Error
+        return render json: { zip: ["is not a valid zip file"] }, status: 422
+      end
 
       if @game.save
         render json: @game, status: :created
@@ -36,9 +42,8 @@ class Api::V1::GamesController < ApplicationController
   end
 
 
-  # list of all games
   def index
-    game = Game.all.order(created_at: :desc)
+    game = Game.published.order(created_at: :desc)
     render json: game.to_json(include: [tags: { only: [:tag_type, :name] }, user: { only: [:user_name, :id] }], except: [:user_id])
   end
 
@@ -48,13 +53,11 @@ class Api::V1::GamesController < ApplicationController
   def show
     user = User.find_by! user_name: params[:user]
     if params[:game].nil?
-      # get list of user games
-      games = Game.where(user_id: user.id).order(created_at: :desc)
+      games = Game.published.where(user_id: user.id).order(created_at: :desc)
       render json: games.to_json(include: [:tags])
     else
-      game = Game.find_by! user_id: user.id, titleSlug: params[:game]
+      game = Game.published.find_by! user_id: user.id, titleSlug: params[:game]
       render json: game.to_json(include: [:tags])
-      # get game
     end
   end
 
@@ -62,18 +65,16 @@ class Api::V1::GamesController < ApplicationController
   def show_file
     user = User.find_by user_name: params[:user]
 
-    # if no user given then just show all games
     if(user.nil?)
-      game = Game.all.order(created_at: :desc)
+      game = Game.published.order(created_at: :desc)
       render json: game
       return
     end
 
-    game = Game.find_by user_id: user.id, titleSlug: params[:game]
+    game = Game.published.find_by user_id: user.id, titleSlug: params[:game]
 
-    # if no game given then just show all games from that user
     if(game.nil?)
-      game = Game.all.order(created_at: :desc)
+      game = Game.published.order(created_at: :desc)
       render json: game
       return
     end
@@ -93,9 +94,7 @@ class Api::V1::GamesController < ApplicationController
     # we shouldnt need this
     #result ||= game.game_files.blobs.find_by(filename: filename)
     if(result.nil?)
-      game = Game.all.order(created_at: :desc)
       render json: { filename: filename, filepath: params[:path] }
-      #render json: game
       return
     end
 
@@ -127,7 +126,7 @@ class Api::V1::GamesController < ApplicationController
   #get 'imggames/:user/:game?type=___', to: 'games#show_img'
   def show_img
     user = User.find_by! user_name: params[:user]
-    game = Game.find_by! user_id: user.id, titleSlug: params[:game]
+    game = Game.published.find_by! user_id: user.id, titleSlug: params[:game]
 
     result = nil;
     if params[:type] == "char"

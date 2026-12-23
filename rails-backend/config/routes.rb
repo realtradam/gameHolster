@@ -14,9 +14,6 @@ Rails.application.routes.draw do
     namespace :v1 do
 
       #constraints host: "localhost" do
-      # USERS
-      get 'users/index', to: 'users#index'
-
       # GAMES
       post 'games', to: 'games#create'
       get 'games', to: 'games#index'
