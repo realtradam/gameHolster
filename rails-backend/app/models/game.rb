@@ -19,7 +19,7 @@ class Game < ApplicationRecord
   validate :title_gives_an_unused_slug, on: :create
 
   def save_zip(zip)
-      Zip::File.open(zip) do |zipfile|
+      Zip::File.open(zip, restore_permissions: false) do |zipfile|
 
         zipfile.each do |entry|
           if entry.file?
@@ -27,11 +27,10 @@ class Game < ApplicationRecord
             name_extension = path_name.last.rpartition('.')
 
             Tempfile.open([name_extension.first, name_extension[1] + name_extension.last]) do |temp_file|
-              entry.extract(temp_file.path) { true }
+              zipfile.extract(entry, File.basename(temp_file.path), destination_directory: File.dirname(temp_file.path)) { true }
               self.game_files.attach(io: File.open(temp_file.path), filename: path_name.last)
               self.game_files.last.blob.filepath = path_name.first.delete_suffix('/').delete_prefix('/')
 
-              # saving the game wont have the blob saved so we need to do it manually
               self.game_files.last.blob.save 
             end
 

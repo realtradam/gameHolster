@@ -52,4 +52,4 @@ group :development do
 end
 
 
-gem "rubyzip", "~> 2.3"
+gem "rubyzip", "~> 3.9"
