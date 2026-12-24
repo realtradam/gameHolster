@@ -30,6 +30,14 @@ module GameUploads
     session_headers(user.access_token_digest)
   end
 
+  def on_games_host(games_host = Rails.configuration.x.games_host)
+    previous_host = integration_session.host
+    host! games_host
+    yield
+  ensure
+    host! previous_host
+  end
+
   def build_zip(files)
     Zip::OutputStream.write_buffer do |zip|
       files.each do |name, content|

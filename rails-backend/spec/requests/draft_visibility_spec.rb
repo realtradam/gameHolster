@@ -4,8 +4,9 @@ require_relative "../support/game_uploads"
 RSpec.describe "Draft visibility", type: :request do
   let!(:owner) { create_user }
 
-  def listed_ids
-    response.parsed_body.pluck("id")
+  def expect_only_published_game_listed(path)
+    expect(response).to have_http_status(:ok), path
+    expect(response.parsed_body.pluck("id")).to eq([published["id"]]), path
   end
 
   # Each read path looks up games on its own, so every one of them is checked.
@@ -18,14 +19,18 @@ RSpec.describe "Draft visibility", type: :request do
       %w[
         /api/v1/games
         /api/v1/games/uploader
+      ].each do |path|
+        get path, headers: request_headers
+        expect_only_published_game_listed(path)
+      end
+
+      %w[
         /game/nobody/secret-draft/index.html
         /game/uploader/unknown/index.html
         /game/uploader/secret-draft/index.html
       ].each do |path|
-        get path, headers: request_headers
-
-        expect(response).to have_http_status(:ok), path
-        expect(listed_ids).to eq([published["id"]]), path
+        on_games_host { get path, headers: request_headers }
+        expect_only_published_game_listed(path)
       end
     end
 

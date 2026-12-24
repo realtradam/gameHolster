@@ -37,7 +37,7 @@ RSpec.describe "Game upload", type: :request do
     get "/api/v1/games_img/uploader/#{slug}", params: { type: "card" }
     expect(response.body).to eq("png")
 
-    get "/game/uploader/#{slug}/index.html"
+    on_games_host { get "/game/uploader/#{slug}/index.html" }
     expect(response.body).to eq("<h1>Game</h1>")
   end
 
@@ -106,7 +106,7 @@ RSpec.describe "Game upload", type: :request do
     publish_game!(user, files: { "assets/" => "", **files })
 
     served = files.keys.to_h do |name|
-      get "/game/uploader/moon-hopper/#{name}"
+      on_games_host { get "/game/uploader/moon-hopper/#{name}" }
       expect(response).to have_http_status(:ok)
       [name, response.body]
     end

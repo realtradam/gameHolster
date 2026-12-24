@@ -5,7 +5,35 @@ RSpec.describe "Game serving", type: :request do
   let!(:user) { create_user }
 
   def get_game_file(path)
-    get "/game/uploader/moon-hopper/#{path}"
+    on_games_host { get "/game/uploader/moon-hopper/#{path}" }
+  end
+
+  def expect_games_without_session_digest(path)
+    expect(response).to have_http_status(:ok), path
+    expect(response.body).to include("moon-hopper"), path
+    expect(response.body).not_to include(user.access_token_digest), path
+  end
+
+  it "does not serve game files on the API host" do
+    publish_game!(user)
+
+    get "/game/uploader/moon-hopper/index.html"
+
+    expect(response).to have_http_status(:not_found)
+  end
+
+  it "answers API requests on the games host with 404 and saves nothing", :aggregate_failures do
+    games_host = Rails.configuration.x.games_host
+
+    [games_host, games_host.upcase].each do |host|
+      on_games_host(host) { get "/api/v1/auth/data", headers: owner_headers(user) }
+      expect(response).to have_http_status(:not_found), host
+
+      expect do
+        on_games_host(host) { upload_game(headers: owner_headers(user)) }
+      end.not_to change { [Game.count, ActiveStorage::Blob.count] }
+      expect(response).to have_http_status(:not_found), host
+    end
   end
 
   describe "game files" do
@@ -128,14 +156,17 @@ RSpec.describe "Game serving", type: :request do
       /api/v1/games
       /api/v1/games/uploader
       /api/v1/games/uploader/moon-hopper
+    ].each do |path|
+      get path, headers: { "Cookie" => "" }
+      expect_games_without_session_digest(path)
+    end
+
+    %w[
       /game/nobody/unknown/index.html
       /game/uploader/unknown/index.html
     ].each do |path|
-      get path, headers: { "Cookie" => "" }
-
-      expect(response).to have_http_status(:ok), path
-      expect(response.body).to include("moon-hopper"), path
-      expect(response.body).not_to include(user.access_token_digest), path
+      on_games_host { get path, headers: { "Cookie" => "" } }
+      expect_games_without_session_digest(path)
     end
   end
 

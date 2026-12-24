@@ -88,6 +88,14 @@ Rails.application.configure do
   # Comma-separated hostnames from ASOBU_HOSTS. An empty list would turn the check off, so refuse to boot.
   config.hosts = ENV.fetch("ASOBU_HOSTS").split(",").map(&:strip).reject(&:empty?)
   raise "ASOBU_HOSTS must list at least one host" if config.hosts.empty?
+
+  games_host = ENV.fetch("ASOBU_GAMES_HOST").strip.downcase
+  raise "ASOBU_GAMES_HOST must be one host name" unless games_host.match?(/\A[a-z0-9-]+(\.[a-z0-9-]+)*\z/)
+  entries_covering_games_host = [games_host, ".#{games_host}", games_host.sub(/\A[^.]+/, "")]
+  raise "ASOBU_HOSTS must not cover ASOBU_GAMES_HOST" if config.hosts.map(&:downcase).intersect?(entries_covering_games_host)
+  config.hosts << games_host
+  config.x.games_host = games_host
+
   # Skip DNS rebinding protection for the default health check endpoint.
   config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
 

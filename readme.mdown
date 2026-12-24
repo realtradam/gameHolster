@@ -5,7 +5,7 @@ Game holster is a full-stack Ruby on Rails and React application for uploading a
 Currently implemented features in the backend are:
 - User authentication: users can log in using GitHub OAuth
 - Game Upload: Once a user is logged in they can upload a game which will then belong to them. A title can have up to 200 characters and needs at least one letter or digit. It must differ from the user's other games, including drafts, by more than punctuation or upper and lower case.
-- Game Serving: Games can be played by users. The games are served under a different domain in order to make XSS attacks impossible in-case a user uploads compromised files.
+- Game Serving: Games can be played by users. The games are served under a different domain in order to make XSS attacks impossible in-case a user uploads compromised files. In production `ASOBU_GAMES_HOST` names that domain, for example `asobu.stream`. Only game files are served there, and only there. It is required, and `ASOBU_HOSTS` must not include it. In development, games are on http://127.0.0.1:3000 and the API is on http://localhost:3000.
 
 ## Asobu arcade (Step 2.5)
 
@@ -17,7 +17,7 @@ Optional Vite `.env.local` settings (public, never put secrets here):
 - `VITE_GAME_ORIGIN` defaults to http://127.0.0.1:3000 in dev. Production requires a separate, cookie-free origin serving `/game` only. Use origins without trailing slashes.
 - `VITE_GITHUB_CLIENT_ID` enables the login link at `/#studio`. Point GitHub's callback at Rails `/api/v1/auth/callback` and Rails `ROOT_DOMAIN` at the frontend origin. Serve `/closewindow` via the SPA fallback.
 
-`vite.config.ts` has two extra modes for previewing on a phone over private HTTPS. Both proxy to Rails on `127.0.0.1:3000`, accept only `GET`, and strip cookies and credentials, so sign-in and uploads do not work through them.
+`vite.config.ts` has two extra modes for previewing on a phone over private HTTPS. Both proxy to Rails on port 3000, accept only `GET`, and strip cookies and credentials, so sign-in and uploads do not work through them.
 
 - `phone` runs the dev server on `127.0.0.1:4174` and proxies the games list and artwork. Put an HTTPS reverse proxy in front of it on port 8444: hot reload connects to `wss://<host>:8444`. Set `VITE_API_ORIGIN` to that HTTPS origin and `VITE_GAME_ORIGIN` to the HTTPS origin of the `game-files` server.
 - `game-files` applies to `vite preview` and proxies only `/game/...` files, with a sandbox policy. Give it its own HTTPS port, separate from the app.

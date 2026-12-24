@@ -5,7 +5,8 @@ import tailwind from '@tailwindcss/vite'
 // The phone preview needs no Rails session, even on a shared tailnet host.
 function previewProxy(gameFiles: boolean): ProxyOptions {
   return {
-    target: 'http://127.0.0.1:3000',
+    // In dev, Rails serves games only on 127.0.0.1 and everything else only on other hosts.
+    target: gameFiles ? 'http://127.0.0.1:3000' : 'http://localhost:3000',
     changeOrigin: true,
     bypass(req) {
       if (req.method !== 'GET') return false

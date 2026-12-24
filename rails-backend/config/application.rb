@@ -32,7 +32,8 @@ module Asobu
     config.middleware.use ActionDispatch::Session::CookieStore
 
     config.active_storage.variant_processor = :disabled
-    config.active_storage.content_types_allowed_inline << "text/html"
+    config.active_storage.draw_routes = false
+    config.action_cable.mount_path = nil
 
     #localhost:5173
     #config.session_store :cookie_store, key: 'session', domain: :all, tld_length: 5
