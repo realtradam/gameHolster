@@ -4,41 +4,37 @@ class Api::V1::GamesController < ApplicationController
   #skip_before_action :verify_authenticity_token
   before_action :allow_iframe, only: [:show_file]
   def create
-    puts "----- PARAMS PLATFORM TAG ----------"
-    pp params["game"]["platform_tag"]
-    user = User.find_by(access_token_digest: cookies[:session]) if cookies[:session].present?
-    if(!user)
-      render json: {session: cookies[:session]}, status: 401
-    else
-      pp params
+    return render json: { info: "Not logged in" }, status: 401 unless current_user
 
-      @game = user.games.new(game_params.except(:status, :platform_tag))
-      @game.titleSlug = game_params[:title].parameterize
-      @game.status = game_params[:status].to_i
-      if !params["game"]["platform_tag"].nil?
-        params["game"]["platform_tag"].each do |tag|
-          tag_obj = Tag.find_by(tag_type: "platform", name: tag)
-          if tag_obj
-            @game.tags << tag_obj
-          end
-        end
-      end
-
-      zip = params[:game][:zip]
-      return render json: { zip: ["is missing"] }, status: 422 if zip.blank?
-
-      begin
-        @game.save_zip(zip)
-      rescue Zip::Error
-        return render json: { zip: ["is not a valid zip file"] }, status: 422
-      end
-
-      if @game.save
-        render json: @game, status: :created
-      else
-        render json: @game.errors, status: :unprocessable_entity
-      end
+    attributes = game_params
+    images = attributes.slice(:card_img, :char_img, :title_img)
+    invalid_images = images.reject do |_field, image|
+      left_empty?(image) || uploaded_file?(image)
     end
+    return render json: invalid_images.transform_values { ["is not an uploaded file"] }, status: 422 unless invalid_images.empty?
+
+    @game = current_user.games.new(attributes.except(:status, :platform_tag, :zip))
+    @game.status = attributes[:status].to_i
+    @game.tags = Array(attributes[:platform_tag]).filter_map { |name| Tag.find_by(tag_type: "platform", name: name) }
+    return render json: @game.errors, status: 422 unless @game.valid?
+
+    zip = attributes[:zip]
+    return render json: { zip: ["is missing"] }, status: 422 unless uploaded_file?(zip)
+
+    @game.zip = zip
+    begin
+      @game.save_zip(zip)
+    rescue Zip::Error
+      return render json: { zip: ["is not a valid zip file"] }, status: 422
+    end
+
+    if @game.save
+      render json: @game, status: :created
+    else
+      render json: @game.errors, status: 422
+    end
+  rescue ActiveRecord::RecordNotUnique
+    render json: { title: [Game::TITLE_TAKEN_MESSAGE] }, status: 422
   end
 
 
@@ -123,27 +119,24 @@ class Api::V1::GamesController < ApplicationController
     end
   end
 
-  #get 'imggames/:user/:game?type=___', to: 'games#show_img'
   def show_img
     user = User.find_by! user_name: params[:user]
     game = Game.published.find_by! user_id: user.id, titleSlug: params[:game]
 
-    result = nil;
-    if params[:type] == "char"
-      result = game.char_img.download
-    elsif params[:type] == "title"
-      result = game.title_img.download
-    elsif params[:type] == "card"
-      result = game.card_img.download
-    end
+    image = case params[:type]
+            when "char" then game.char_img
+            when "title" then game.title_img
+            when "card" then game.card_img
+            end
+    return head :not_found unless image&.attached?
 
-    send_data result, type: 'image/png', disposition: 'inline'
+    send_data image.download, type: 'image/png', disposition: 'inline'
   end
 
   private
 
-  def game_params 
-    params.require(:game).permit(
+  def game_params
+    params.expect(game: [
       :title,
       :description,
       :github_link,
@@ -154,9 +147,16 @@ class Api::V1::GamesController < ApplicationController
       :char_img,
       :title_img,
       :zip,
-      :platform_tag
-      #game_files: []
-    )
+      platform_tag: []
+    ])
+  end
+
+  def left_empty?(value)
+    value.nil? || value == ""
+  end
+
+  def uploaded_file?(value)
+    value.is_a?(ActionDispatch::Http::UploadedFile)
   end
 
   def allow_iframe

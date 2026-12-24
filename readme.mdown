@@ -4,7 +4,7 @@ Game holster is a full-stack Ruby on Rails and React application for uploading a
 
 Currently implemented features in the backend are:
 - User authentication: users can log in using GitHub OAuth
-- Game Upload: Once a user is logged in they can upload a game which will then belong to them
+- Game Upload: Once a user is logged in they can upload a game which will then belong to them. A title can have up to 200 characters and needs at least one letter or digit. It must differ from the user's other games, including drafts, by more than punctuation or upper and lower case.
 - Game Serving: Games can be played by users. The games are served under a different domain in order to make XSS attacks impossible in-case a user uploads compromised files.
 
 ## Asobu arcade (Step 2.5)

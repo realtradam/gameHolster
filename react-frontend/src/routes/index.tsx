@@ -23,7 +23,7 @@ export default function Index()
 					return response.json();
 				}
 				//throw new Error("Network response was not ok.");
-			}).then((response) => response && setUserData(response.user_data)).catch((err) => { console.log(err); });}
+			}).then((response) => response && setUserData({ name: response.user_name })).catch((err) => { console.log(err); });}
 			catch(err) { console.log(err); }
 		};
 		window.addEventListener('storage', update_login_status );

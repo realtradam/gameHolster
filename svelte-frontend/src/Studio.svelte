@@ -16,6 +16,19 @@
       .catch(() => (message = 'Cannot reach the API.'))
       .finally(() => (busy = false))
   })
+  function refusalReasons(body: unknown) {
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return ''
+    const sentences: string[] = []
+    for (const [field, reasons] of Object.entries(body)) {
+      if (!Array.isArray(reasons)) return ''
+      const label = field.charAt(0).toUpperCase() + field.slice(1)
+      for (const reason of reasons) {
+        if (typeof reason !== 'string') return ''
+        sentences.push(`${label.replaceAll('_', ' ')} ${reason}.`)
+      }
+    }
+    return sentences.join(' ')
+  }
   async function publish(e: SubmitEvent & { currentTarget: HTMLFormElement }) {
     e.preventDefault()
     const data = new FormData(e.currentTarget)
@@ -33,7 +46,12 @@
         return
       }
       if (!response.ok) {
-        message = `Upload failed (${response.status}). Check the files and try again.`
+        const reasons =
+          response.status === 422 &&
+          refusalReasons(await response.json().catch(() => null))
+        message =
+          reasons ||
+          `Upload failed (${response.status}). Check the files and try again.`
         return
       }
       await refresh()

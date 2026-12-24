@@ -8,9 +8,8 @@ class Api::V1::AuthController < ApplicationController
   # returns data about the user that is logged in
   # e.g username
   def data
-    if !cookies[:session].nil?
-      result = User.find_by(access_token_digest: cookies[:session])
-      render json: result
+    if current_user
+      render json: { id: current_user.id, user_name: current_user.user_name }
     else
       render json: { info: "Not logged in" }, status: 401
     end
@@ -26,7 +25,8 @@ class Api::V1::AuthController < ApplicationController
     access_token_digest = BCrypt::Password.create(access_token)
     cookies[:session] = {
       value: access_token_digest,
-      secure:    true
+      secure:    true,
+      httponly:  true
     }
     user = User.find_or_create_by(identifier: id)
     user.user_data = user_data

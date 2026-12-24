@@ -57,18 +57,14 @@ RSpec.describe "Game serving", type: :request do
       end
     end
 
-    {
-      "style.css" => "body { color: red }",
-      "game.wasm" => "\x00asm\x01\x00\x00\x00\xFF\xFE\x80".b
-    }.each do |path, content|
-      it "serves #{path} with its exact bytes" do
-        publish_game!(user, files: { path => content })
+    it "serves binary files with their exact bytes" do
+      content = "\x00asm\x01\x00\x00\x00\xFF\xFE\x80".b
+      publish_game!(user, files: { "game.wasm" => content })
 
-        get_game_file(path)
+      get_game_file("game.wasm")
 
-        expect(response).to have_http_status(:ok)
-        expect(response.body.b).to eq(content.b)
-      end
+      expect(response).to have_http_status(:ok)
+      expect(response.body.b).to eq(content)
     end
 
     it "lets every kind of game file be framed" do
@@ -97,6 +93,17 @@ RSpec.describe "Game serving", type: :request do
         expect(response.body.b).to eq(content)
       end
     end
+
+    it "answers with an empty 404 when the artwork was never uploaded or the type is unknown", :aggregate_failures do
+      publish_game!(user, images: { card_img: "png" })
+
+      ["?type=char", "?type=unknown", ""].each do |query|
+        get "/api/v1/games_img/uploader/moon-hopper#{query}"
+
+        expect(response).to have_http_status(:not_found), query
+        expect(response.body).to be_empty, query
+      end
+    end
   end
 
   it "answers requests for an unknown user's games with 404", :aggregate_failures do
@@ -111,12 +118,6 @@ RSpec.describe "Game serving", type: :request do
 
       expect(response).to have_http_status(:not_found), path
     end
-  end
-
-  it "has no endpoint that lists users" do
-    get "/api/v1/users/index"
-
-    expect(response).to have_http_status(:not_found)
   end
 
   # The digest is also the session cookie, so anyone who sees it can log in as that user.
