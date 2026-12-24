@@ -34,7 +34,7 @@ RSpec.describe "Game upload", type: :request do
     get "/api/v1/games/uploader/#{slug}"
     expect(response.parsed_body).to include("id" => game["id"])
 
-    get "/api/v1/games_img/uploader/#{slug}", params: { type: "card" }
+    get "/api/v1/games_img/uploader/#{slug}?type=card"
     expect(response.body).to eq("png")
 
     on_games_host { get "/game/uploader/#{slug}/index.html" }
@@ -136,18 +136,36 @@ RSpec.describe "Game upload", type: :request do
     zip = uploaded_file(build_zip(GameUploads::DEFAULT_FILES), "game.zip", "application/zip")
     game = { title: "Moon Hopper", zip: zip, char_img: "" }
 
+    [
+      { card_img: "text", title_img: " " },
+      { card_img: ["text"], title_img: { file: "text" } }
+    ].each do |artwork|
+      expect do
+        post "/api/v1/games", params: { game: { **game, **artwork } }, headers: owner_headers(user)
+      end.not_to change { [Game.count, ActiveStorage::Blob.count] }
+
+      expect(response).to have_http_status(422)
+      expect(response.parsed_body).to eq(
+        "card_img" => ["is not an uploaded file"], "title_img" => ["is not an uploaded file"]
+      )
+      zip.rewind
+    end
+
+    post "/api/v1/games", params: { game: game }, headers: owner_headers(user)
+    expect(response).to have_http_status(:created)
+  end
+
+  it "refuses null characters in text fields and ignores a platform tag that contains one", :aggregate_failures do
+    text_fields = %w[title description github_link img_rendering]
+
     expect do
-      post "/api/v1/games", params: { game: { **game, card_img: "text", title_img: " " } }, headers: owner_headers(user)
+      upload_game(headers: owner_headers(user), **text_fields.to_h { |field| [field.to_sym, "\0"] })
     end.not_to change { [Game.count, ActiveStorage::Blob.count] }
 
     expect(response).to have_http_status(422)
-    expect(response.parsed_body).to eq(
-      "card_img" => ["is not an uploaded file"], "title_img" => ["is not an uploaded file"]
-    )
+    expect(response.parsed_body).to eq(text_fields.to_h { |field| [field, ["can't contain null characters"]] })
 
-    zip.rewind
-    post "/api/v1/games", params: { game: game }, headers: owner_headers(user)
-    expect(response).to have_http_status(:created)
+    upload_game!(user, platform_tag: ["Web\0"])
   end
 
   it "does not publish a zip that lies on the server when its path is sent instead of a file" do

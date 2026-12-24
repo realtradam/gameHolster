@@ -7,7 +7,7 @@ class Api::V1::GamesController < ApplicationController
     return render json: { info: "Not logged in" }, status: 401 unless current_user
 
     attributes = game_params
-    images = attributes.slice(:card_img, :char_img, :title_img)
+    images = params[:game].slice(:card_img, :char_img, :title_img)
     invalid_images = images.reject do |_field, image|
       left_empty?(image) || uploaded_file?(image)
     end
@@ -15,7 +15,9 @@ class Api::V1::GamesController < ApplicationController
 
     @game = current_user.games.new(attributes.except(:status, :platform_tag, :zip))
     @game.status = attributes[:status].to_i
-    @game.tags = Array(attributes[:platform_tag]).filter_map { |name| Tag.find_by(tag_type: "platform", name: name) }
+    @game.tags = Array(attributes[:platform_tag]).filter_map do |name|
+      Tag.find_by(tag_type: "platform", name: name) unless name.to_s.include?("\0")
+    end
     return render json: @game.errors, status: 422 unless @game.valid?
 
     zip = attributes[:zip]

@@ -14,6 +14,8 @@ class Game < ApplicationRecord
 
   before_validation :set_title_slug, on: :create
   validates :title, presence: true, length: { maximum: 200 }, on: :create
+  validates :title, :description, :github_link, :img_rendering,
+            format: { without: /\0/, message: "can't contain null characters" }, on: :create
   validate :title_gives_an_unused_slug, on: :create
 
   def save_zip(zip)

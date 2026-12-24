@@ -114,7 +114,7 @@ RSpec.describe "Game serving", type: :request do
       publish_game!(user, images: images.transform_keys { |type| :"#{type}_img" })
 
       images.each do |type, content|
-        get "/api/v1/games_img/uploader/moon-hopper", params: { type: type }
+        get "/api/v1/games_img/uploader/moon-hopper?type=#{type}"
 
         expect(response).to have_http_status(:ok)
         expect(response.media_type).to eq("image/png")
