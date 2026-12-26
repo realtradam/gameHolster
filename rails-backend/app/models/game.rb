@@ -1,13 +1,9 @@
-require "zip"
-
 class Game < ApplicationRecord
   enum :status, { draft: 0, published: 1 }
   belongs_to :user
-  has_many_attached :game_files
-  has_one_attached :zip
-  has_one_attached :card_img
-  has_one_attached :char_img
-  has_one_attached :title_img
+  has_one_attached :card_img, dependent: :purge
+  has_one_attached :char_img, dependent: :purge
+  has_one_attached :title_img, dependent: :purge
   has_and_belongs_to_many :tags
 
   TITLE_TAKEN_MESSAGE = "is too similar to one of your other games"
@@ -17,27 +13,22 @@ class Game < ApplicationRecord
   validates :title, :description, :github_link, :img_rendering,
             format: { without: /\0/, message: "can't contain null characters" }, on: :create
   validate :title_gives_an_unused_slug, on: :create
+  after_destroy_commit { GameFiles.delete(id) }
 
-  def save_zip(zip)
-      Zip::File.open(zip, restore_permissions: false) do |zipfile|
-
-        zipfile.each do |entry|
-          if entry.file?
-            path_name = entry.name.rpartition('/')
-            name_extension = path_name.last.rpartition('.')
-
-            Tempfile.open([name_extension.first, name_extension[1] + name_extension.last]) do |temp_file|
-              zipfile.extract(entry, File.basename(temp_file.path), destination_directory: File.dirname(temp_file.path)) { true }
-              self.game_files.attach(io: File.open(temp_file.path), filename: path_name.last)
-              self.game_files.last.blob.filepath = path_name.first.delete_suffix('/').delete_prefix('/')
-
-              self.game_files.last.blob.save 
-            end
-
-          end
-        end
-      end
-
+  def save_with_files!(folder)
+    new_id = nil
+    complete = false
+    transaction do
+      save!
+      new_id = id
+      GameFiles.move_into_place(folder, new_id)
+    end
+    complete = true
+  ensure
+    if new_id && !complete
+      GameFiles.delete(new_id)
+      Game.find_by(id: new_id)&.destroy!
+    end
   end
 
   private

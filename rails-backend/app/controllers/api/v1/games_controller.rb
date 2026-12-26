@@ -1,5 +1,3 @@
-require "zip"
-
 class Api::V1::GamesController < ApplicationController
   #skip_before_action :verify_authenticity_token
   before_action :allow_iframe, only: [:show_file]
@@ -23,18 +21,12 @@ class Api::V1::GamesController < ApplicationController
     zip = attributes[:zip]
     return render json: { zip: ["is missing"] }, status: 422 unless uploaded_file?(zip)
 
-    @game.zip = zip
-    begin
-      @game.save_zip(zip)
-    rescue Zip::Error
-      return render json: { zip: ["is not a valid zip file"] }, status: 422
-    end
-
-    if @game.save
-      render json: @game, status: :created
-    else
-      render json: @game.errors, status: 422
-    end
+    GameFiles.unpack(zip.path) { |folder| @game.save_with_files!(folder) }
+    render json: @game, status: :created
+  rescue GameFiles::RefusedZip => error
+    render json: { zip: [error.message] }, status: 422
+  rescue ActiveRecord::RecordInvalid
+    render json: @game.errors, status: 422
   rescue ActiveRecord::RecordNotUnique
     render json: { title: [Game::TITLE_TAKEN_MESSAGE] }, status: 422
   end
@@ -59,66 +51,15 @@ class Api::V1::GamesController < ApplicationController
     end
   end
 
-  # :user/:game/*path/:file
   def show_file
     user = User.find_by user_name: params[:user]
+    game = user&.games&.published&.find_by(titleSlug: params[:game])
+    file = game && GameFiles.find(game.id, params[:path])
+    return head :not_found unless file
 
-    if(user.nil?)
-      game = Game.published.order(created_at: :desc)
-      render json: game
-      return
-    end
-
-    game = Game.published.find_by user_id: user.id, titleSlug: params[:game]
-
-    if(game.nil?)
-      game = Game.published.order(created_at: :desc)
-      render json: game
-      return
-    end
-
-    # format and file is seperated in rails
-    filename = params[:file]
-    if !params[:format].nil?
-      filename = "#{filename}.#{params[:format]}"
-    end
-
-    # if we have no path, make it a blank string
-    # this lets us later match with files that are in the root
-    params[:path] ||= ""
-
-    result = game.game_files.blobs.find_by(filename: filename, filepath: params[:path].delete_suffix('/').delete_prefix('/')) # TODO check if we need to do the prefix/suffix deletion at all
-
-    # we shouldnt need this
-    #result ||= game.game_files.blobs.find_by(filename: filename)
-    if(result.nil?)
-      render json: { filename: filename, filepath: params[:path] }
-      return
-    end
-
-    format = filename.rpartition('.').last
-    if format == "html"
-      render html: result.download.html_safe
-    elsif format == "js"
-      render js: result.download.html_safe
-      #else
-      #  redirect_to url_for(result)
-      #end
-    elsif format == "gz"
-      response.headers['Content-Encoding'] = 'gzip'
-      second_ext = filename.rpartition('.').first.rpartition('.').last
-      if second_ext == 'js'
-        send_data result.download.html_safe, filename: filename, disposition: "inline", type: "application/javascript"
-      elsif second_ext == 'wasm'
-        send_data result.download.html_safe, filename: filename, disposition: "inline", type: "application/wasm"
-      elsif second_ext == 'data'
-        send_data result.download.html_safe, filename: filename, disposition: "inline", type: "application/octet-stream"
-      else
-        send_data result.download.html_safe, filename: filename, disposition: "inline"
-      end
-    else
-      send_data result.download.html_safe, filename: filename, disposition: "inline"
-    end
+    expires_in 5.minutes, public: true
+    self.status, headers, self.response_body = Rack::Files.new(nil).serving(request, file)
+    response.headers.merge!(headers.except("x-cascade").merge(file_type_headers(file)))
   end
 
   def show_img
@@ -159,6 +100,14 @@ class Api::V1::GamesController < ApplicationController
 
   def uploaded_file?(value)
     value.is_a?(ActionDispatch::Http::UploadedFile)
+  end
+
+  def file_type_headers(file)
+    encoding = { ".gz" => "gzip", ".br" => "br" }[File.extname(file)]
+    file = file.delete_suffix(File.extname(file)) if encoding
+    type = Rack::Mime.mime_type(File.extname(file), "application/octet-stream")
+    type += "; charset=utf-8" if type.start_with?("text/")
+    { "content-type" => type, "content-encoding" => encoding }.compact
   end
 
   def allow_iframe

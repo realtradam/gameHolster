@@ -18,6 +18,12 @@ module GameUploads
     end
   end
 
+  def everything_stored
+    files = GameUploads.storage_root.glob("**/*").select(&:file?)
+    [Game.count, ActiveStorage::Blob.count, ActiveStorage::Attachment.count,
+     files, Rails.configuration.x.game_files_root.glob("*")]
+  end
+
   def create_user(user_name: "uploader", access_token_digest: SecureRandom.hex(32))
     User.create!(identifier: SecureRandom.uuid, user_name: user_name, access_token_digest: access_token_digest)
   end

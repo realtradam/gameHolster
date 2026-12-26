@@ -9,7 +9,6 @@ RSpec.describe "Draft visibility", type: :request do
     expect(response.parsed_body.pluck("id")).to eq([published["id"]]), path
   end
 
-  # Each read path looks up games on its own, so every one of them is checked.
   shared_examples "keeps drafts hidden" do
     before { upload_game!(owner, title: "Secret Draft", status: "0", images: { card_img: "png" }) }
 
@@ -30,7 +29,8 @@ RSpec.describe "Draft visibility", type: :request do
         /game/uploader/secret-draft/index.html
       ].each do |path|
         on_games_host { get path, headers: request_headers }
-        expect_only_published_game_listed(path)
+        expect(response).to have_http_status(:not_found), path
+        expect(response.body).to be_empty, path
       end
     end
 

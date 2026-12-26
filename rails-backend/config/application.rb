@@ -34,6 +34,7 @@ module Asobu
     config.active_storage.variant_processor = :disabled
     config.active_storage.draw_routes = false
     config.action_cable.mount_path = nil
+    config.x.game_files_root = config.root.join("storage/games")
 
     #localhost:5173
     #config.session_store :cookie_store, key: 'session', domain: :all, tld_length: 5

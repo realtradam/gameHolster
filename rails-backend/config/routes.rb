@@ -3,8 +3,7 @@ Rails.application.routes.draw do
   on_other_hosts = ->(request) { !on_games_host.call(request) }
 
   constraints on_games_host do
-    get 'game/:user/:game/*path/:file', to: 'api/v1/games#show_file', constraints: { file: /[^\/]+/ }
-    get 'game/:user/:game/:file', to: 'api/v1/games#show_file', constraints: { file: /[^\/]+/ }
+    get 'game/:user/:game/*path', to: 'api/v1/games#show_file', format: false
   end
 
   constraints on_other_hosts do

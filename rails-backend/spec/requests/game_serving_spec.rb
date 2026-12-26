@@ -4,8 +4,8 @@ require_relative "../support/game_uploads"
 RSpec.describe "Game serving", type: :request do
   let!(:user) { create_user }
 
-  def get_game_file(path)
-    on_games_host { get "/game/uploader/moon-hopper/#{path}" }
+  def get_game_file(path, headers: {})
+    on_games_host { get "/game/uploader/moon-hopper/#{path}", headers: headers }
   end
 
   def expect_games_without_session_digest(path)
@@ -68,9 +68,10 @@ RSpec.describe "Game serving", type: :request do
     end
 
     {
-      "game.js.gz" => "application/javascript",
+      "game.js.gz" => "text/javascript",
       "game.wasm.gz" => "application/wasm",
-      "game.data.gz" => "application/octet-stream"
+      "game.data.gz" => "application/octet-stream",
+      "game.wasm.br" => "application/wasm"
     }.each do |path, media_type|
       it "serves #{path} still compressed, as #{media_type}" do
         compressed = ActiveSupport::Gzip.compress("contents of #{path}")
@@ -79,7 +80,7 @@ RSpec.describe "Game serving", type: :request do
         get_game_file(path)
 
         expect(response).to have_http_status(:ok)
-        expect(response.headers["Content-Encoding"]).to eq("gzip")
+        expect(response.headers["Content-Encoding"]).to eq(path.end_with?(".br") ? "br" : "gzip")
         expect(response.media_type).to eq(media_type)
         expect(response.body.b).to eq(compressed.b)
       end
@@ -92,7 +93,31 @@ RSpec.describe "Game serving", type: :request do
       get_game_file("game.wasm")
 
       expect(response).to have_http_status(:ok)
+      expect(response.media_type).to eq("application/wasm")
       expect(response.body.b).to eq(content)
+    end
+
+    it "does not serve another game's files through ../", :aggregate_failures do
+      publish_game!(user)
+      draft = upload_game!(user, title: "Secret Draft")
+
+      get_game_file("..%2F#{draft["id"]}%2Findex.html")
+
+      expect(response).to have_http_status(:not_found)
+      expect(response.body).to be_empty
+    end
+
+    it "answers a repeated request with a 304 that caches treat like the 200", :aggregate_failures do
+      publish_game!(user)
+      get_game_file("index.html")
+      cache_control = response.headers["Cache-Control"]
+      expect(cache_control.split(", ")).to contain_exactly("public", "max-age=300")
+
+      get_game_file("index.html", headers: { "If-Modified-Since" => response.headers["Last-Modified"] })
+
+      expect(response).to have_http_status(:not_modified)
+      expect(response.headers["Cache-Control"]).to eq(cache_control)
+      expect(response.headers).not_to include("Set-Cookie")
     end
 
     it "lets every kind of game file be framed" do
@@ -148,7 +173,6 @@ RSpec.describe "Game serving", type: :request do
     end
   end
 
-  # The digest is also the session cookie, so anyone who sees it can log in as that user.
   it "never shows a user's session digest to visitors", :aggregate_failures do
     publish_game!(user)
 
@@ -166,7 +190,8 @@ RSpec.describe "Game serving", type: :request do
       /game/uploader/unknown/index.html
     ].each do |path|
       on_games_host { get path, headers: { "Cookie" => "" } }
-      expect_games_without_session_digest(path)
+      expect(response).to have_http_status(:not_found), path
+      expect(response.body).to be_empty, path
     end
   end
 

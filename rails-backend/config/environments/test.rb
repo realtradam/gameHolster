@@ -35,6 +35,7 @@ Rails.application.configure do
   config.action_controller.allow_forgery_protection = false
 
   config.x.games_host = "games.example.com"
+  config.x.game_files_root = Rails.root.join("tmp/storage/games")
 
   # Store uploaded files on the local file system in a temporary directory.
   config.active_storage.service = :test

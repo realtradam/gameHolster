@@ -123,6 +123,67 @@ RSpec.describe "Game upload", type: :request do
     expect(response.parsed_body).to eq("zip" => ["is not a valid zip file"])
   end
 
+  it "leaves nothing behind when a zip is damaged halfway or lists more files than it has", :aggregate_failures do
+    zip = build_zip("index.html" => "<h1>Game</h1>", "game.data" => "level " * 100).b
+    damaged_file = zip.dup.tap { |copy| copy[copy.index("PK\x01\x02") - 8, 4] = "\xFF".b * 4 }
+    damaged_list = zip.dup.tap { |copy| copy[copy.rindex("PK\x01\x02"), 4] = "gone" }
+
+    [damaged_file, damaged_list].each do |damaged_zip|
+      expect do
+        upload_game(headers: owner_headers(user), zip: damaged_zip, images: { card_img: "png" })
+      end.not_to change { everything_stored }
+
+      expect(response).to have_http_status(422)
+      expect(response.parsed_body).to eq("zip" => ["is not a valid zip file"])
+    end
+  end
+
+  it "refuses zips with entries that point outside the game or are links", :aggregate_failures do
+    symlink = build_zip("index.html" => "<h1>Game</h1>", "link" => "/etc/passwd").b
+    symlink.setbyte(symlink.rindex("PK\x01\x02") + 41, 0xA1)
+    outside = ["../../evil.txt", "#{Rails.root}/tmp/storage/evil.txt"].map do |name|
+      build_zip("index.html" => "<h1>Game</h1>", name.tr("/", "|") => "evil").b.gsub("|", "/")
+    end
+
+    [symlink, *outside].each do |unsafe_zip|
+      expect do
+        upload_game(headers: owner_headers(user), zip: unsafe_zip)
+      end.not_to change { everything_stored }
+
+      expect(response).to have_http_status(422)
+      expect(response.parsed_body).to eq("zip" => ["contains an unsafe file name"])
+    end
+  end
+
+  it "leaves nothing behind when the second image can't be stored" do
+    images = 0
+    allow(ActiveStorage::Blob.service).to receive(:upload).and_wrap_original do |upload, *arguments, **options|
+      raise IOError, "disk is broken" if (images += 1) == 2
+
+      upload.call(*arguments, **options)
+    end
+
+    expect do
+      expect do
+        upload_game(headers: owner_headers(user), images: { card_img: "png", char_img: "png" })
+      end.to raise_error(IOError)
+    end.not_to change { everything_stored }
+  end
+
+  it "removes temporary folders that are more than a day old", :aggregate_failures do
+    old, recent = { "upload-old" => 25.hours.ago.to_time, "upload-recent" => 23.hours.ago.to_time }.map do |name, time|
+      Rails.configuration.x.game_files_root.join(name).tap do |folder|
+        folder.mkpath
+        folder.utime(time, time)
+      end
+    end
+
+    upload_game!(user)
+
+    expect(old).not_to exist
+    expect(recent).to exist
+  end
+
   it "explains the problem and saves nothing when the zip is missing" do
     expect do
       post "/api/v1/games", params: { game: { title: "Moon Hopper" } }, headers: owner_headers(user)
