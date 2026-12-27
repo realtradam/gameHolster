@@ -26,7 +26,7 @@ RSpec.describe "Game upload", type: :request do
   end
 
   it "keeps letters of other alphabets in the address and serves the game there", :aggregate_failures do
-    game = publish_game!(user, title: "Café 月のゲーム", images: { card_img: "png" })
+    game = publish_game!(user, title: "Café 月のゲーム", images: { card_img: gradient.pngsave_buffer })
 
     expect(game["titleSlug"]).to eq("cafe-月のゲーム")
 
@@ -34,8 +34,8 @@ RSpec.describe "Game upload", type: :request do
     get "/api/v1/games/uploader/#{slug}"
     expect(response.parsed_body).to include("id" => game["id"])
 
-    get "/api/v1/games_img/uploader/#{slug}?type=card"
-    expect(response.body).to eq("png")
+    get "/api/v1/games_img/uploader/#{slug}/card.webp"
+    expect(response).to have_http_status(:ok)
 
     on_games_host { get "/game/uploader/#{slug}/index.html" }
     expect(response.body).to eq("<h1>Game</h1>")
@@ -130,7 +130,7 @@ RSpec.describe "Game upload", type: :request do
 
     [damaged_file, damaged_list].each do |damaged_zip|
       expect do
-        upload_game(headers: owner_headers(user), zip: damaged_zip, images: { card_img: "png" })
+        upload_game(headers: owner_headers(user), zip: damaged_zip, images: { card_img: gradient.pngsave_buffer })
       end.not_to change { everything_stored }
 
       expect(response).to have_http_status(422)
@@ -155,17 +155,17 @@ RSpec.describe "Game upload", type: :request do
     end
   end
 
-  it "leaves nothing behind when the second image can't be stored" do
-    images = 0
+  it "leaves nothing behind when the last file made from an image can't be stored" do
+    stored_files = 0
     allow(ActiveStorage::Blob.service).to receive(:upload).and_wrap_original do |upload, *arguments, **options|
-      raise IOError, "disk is broken" if (images += 1) == 2
+      raise IOError, "disk is broken" if (stored_files += 1) == 3
 
       upload.call(*arguments, **options)
     end
 
     expect do
       expect do
-        upload_game(headers: owner_headers(user), images: { card_img: "png", char_img: "png" })
+        upload_game(headers: owner_headers(user), images: { card_img: gradient.pngsave_buffer })
       end.to raise_error(IOError)
     end.not_to change { everything_stored }
   end
@@ -214,6 +214,17 @@ RSpec.describe "Game upload", type: :request do
 
     post "/api/v1/games", params: { game: game }, headers: owner_headers(user)
     expect(response).to have_http_status(:created)
+  end
+
+  it "names every image it can't read and saves nothing", :aggregate_failures do
+    cut_off_png = gradient(300, 200).pngsave_buffer.byteslice(0, 1000)
+
+    expect do
+      upload_game(headers: owner_headers(user), images: { card_img: "text", char_img: cut_off_png })
+    end.not_to change { everything_stored }
+
+    expect(response).to have_http_status(422)
+    expect(response.parsed_body).to eq("card_img" => [Artwork::UNREADABLE], "char_img" => [Artwork::UNREADABLE])
   end
 
   it "refuses null characters in text fields and ignores a platform tag that contains one", :aggregate_failures do

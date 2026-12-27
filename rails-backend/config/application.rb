@@ -30,6 +30,7 @@ module Asobu
 
     config.middleware.use ActionDispatch::Cookies
     config.middleware.use ActionDispatch::Session::CookieStore
+    config.middleware.use Rack::TempfileReaper
 
     config.active_storage.variant_processor = :disabled
     config.active_storage.draw_routes = false

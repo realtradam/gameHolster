@@ -10,7 +10,9 @@ RSpec.describe "Draft visibility", type: :request do
   end
 
   shared_examples "keeps drafts hidden" do
-    before { upload_game!(owner, title: "Secret Draft", status: "0", images: { card_img: "png" }) }
+    before do
+      upload_game!(owner, title: "Secret Draft", status: "0", images: { card_img: gradient.pngsave_buffer })
+    end
 
     let!(:published) { publish_game!(owner, title: "Public Game") }
 
@@ -36,7 +38,7 @@ RSpec.describe "Draft visibility", type: :request do
 
     it "answers requests for a draft's details and images like ones for an unknown game", :aggregate_failures do
       %w[secret-draft unknown].each do |slug|
-        ["/api/v1/games/uploader/#{slug}", "/api/v1/games_img/uploader/#{slug}?type=card"].each do |path|
+        ["/api/v1/games/uploader/#{slug}", "/api/v1/games_img/uploader/#{slug}/card.webp"].each do |path|
           get path, headers: request_headers
 
           expect(response).to have_http_status(:not_found), path

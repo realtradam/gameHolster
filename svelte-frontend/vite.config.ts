@@ -29,7 +29,7 @@ function previewProxy(gameFiles: boolean): ProxyOptions {
   }
 }
 const catalog = {
-  '^/api/v1/(games$|games_img/[^/?]+/[^/?]+\\.png\\?type=(card|char|title)$)': previewProxy(false),
+  '^/api/v1/(games$|games_img/[^/?]+/[^/?]+/(card|char|title)\\.(avif|webp)$)': previewProxy(false),
 }
 
 export default defineConfig(({ mode }): UserConfig => ({

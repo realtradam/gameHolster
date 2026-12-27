@@ -53,6 +53,14 @@ module GameUploads
     end.string
   end
 
+  def gradient(width = 10, height = 14)
+    (Vips::Image.xyz(width, height) % 256).bandjoin(100).cast(:uchar).copy(interpretation: :srgb)
+  end
+
+  def decode(image_content)
+    Vips::Image.new_from_buffer(image_content, "")
+  end
+
   def uploaded_file(content, filename, content_type)
     Rack::Test::UploadedFile.new(StringIO.new(content), content_type, true, original_filename: filename)
   end

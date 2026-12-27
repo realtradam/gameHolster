@@ -134,27 +134,65 @@ RSpec.describe "Game serving", type: :request do
   end
 
   describe "images" do
-    it "serves the matching png for each type" do
-      images = %w[card char title].to_h { |type| [type, "\x89PNG\r\n\x1A\n\xFF#{type}".b] }
-      publish_game!(user, images: images.transform_keys { |type| :"#{type}_img" })
+    def get_image(file, **options)
+      get "/api/v1/games_img/uploader/moon-hopper/#{file}", **options
+    end
 
-      images.each do |type, content|
-        get "/api/v1/games_img/uploader/moon-hopper?type=#{type}"
+    it "serves each type as AVIF and WebP, which a CDN may keep", :aggregate_failures do
+      sizes = { "card" => [10, 14], "char" => [20, 10], "title" => [30, 10] }
+      publish_game!(user, images: sizes.to_h { |type, size| [:"#{type}_img", gradient(*size).pngsave_buffer] })
 
-        expect(response).to have_http_status(:ok)
-        expect(response.media_type).to eq("image/png")
-        expect(response.body.b).to eq(content)
+      sizes.keys.product(%w[avif webp]).each do |type, format|
+        get_image("#{type}.#{format}", headers: owner_headers(user))
+        expect(response.media_type).to eq("image/#{format}")
+        expect(decode(response.body).size).to eq(sizes[type])
+        expect(response.headers).to include("Cache-Control" => "max-age=300, public")
+        expect(response.headers).not_to include("Set-Cookie")
+
+        get_image("#{type}.#{format}", headers: { **owner_headers(user), "If-None-Match" => response.headers["ETag"] })
+        expect(response).to have_http_status(:not_modified)
+        expect(response.headers).to include("Cache-Control" => "max-age=300, public")
+        expect(response.headers).not_to include("Set-Cookie")
       end
     end
 
-    it "answers with an empty 404 when the artwork was never uploaded or the type is unknown", :aggregate_failures do
-      publish_game!(user, images: { card_img: "png" })
+    it "shrinks a large image to 1000 pixels and keeps it transparent", :aggregate_failures do
+      opaque_right_half = Vips::Image.xyz(1500, 1200)[0] >= 750
+      publish_game!(user, images: { card_img: gradient(1500, 1200).bandjoin(opaque_right_half).pngsave_buffer })
 
-      ["?type=char", "?type=unknown", ""].each do |query|
-        get "/api/v1/games_img/uploader/moon-hopper#{query}"
+      { "card.avif" => "heifload_buffer", "card.webp" => "webpload_buffer" }.each do |file, loader|
+        get_image(file)
+        image = decode(response.body)
 
-        expect(response).to have_http_status(:not_found), query
-        expect(response.body).to be_empty, query
+        expect(image.get("vips-loader")).to eq(loader)
+        expect(image.size).to eq([1000, 800])
+        expect([image.getpoint(100, 400).last, image.getpoint(900, 400).last]).to eq([0, 255])
+      end
+    end
+
+    it "keeps every pixel of pixel art, as WebP only", :aggregate_failures do
+      sprite = gradient(1200, 1100)
+      publish_game!(user, img_rendering: "pixelated", images: { card_img: sprite.pngsave_buffer })
+
+      get_image("card.webp")
+      expect((decode(response.body) - sprite).abs.max).to eq(0)
+      get_image("card.avif")
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it "answers with an empty 404 when there is no such image", :aggregate_failures do
+      publish_game!(user, images: { card_img: gradient.pngsave_buffer })
+
+      %w[
+        uploader/moon-hopper/char.webp
+        uploader/moon-hopper/unknown.webp
+        uploader/moon-hopper/card.png
+        nobody/moon-hopper/card.webp
+      ].each do |path|
+        get "/api/v1/games_img/#{path}"
+
+        expect(response).to have_http_status(:not_found), path
+        expect(response.body).to be_empty, path
       end
     end
   end
@@ -165,7 +203,6 @@ RSpec.describe "Game serving", type: :request do
     %w[
       /api/v1/games/nobody
       /api/v1/games/nobody/moon-hopper
-      /api/v1/games_img/nobody/moon-hopper?type=card
     ].each do |path|
       get path
 

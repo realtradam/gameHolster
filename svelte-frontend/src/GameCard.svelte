@@ -36,9 +36,26 @@
   ]
   let n = $derived(game.id % 8)
   let palette = $derived(colors[n])
-  let url = $derived(`${api}/games_img/${path(game)}.png?type=`)
+  let url = $derived(`${api}/games_img/${path(game)}/`)
+  let pixelArt = $derived(
+    ['pixelated', 'crisp-edges'].includes(game.img_rendering ?? ''),
+  )
   let failed = $state<Record<string, boolean>>({})
 </script>
+
+{#snippet artwork(type: string, layer?: string)}
+  <picture>
+    {#if !pixelArt}
+      <source srcset={url + type + '.avif'} type="image/avif" />
+    {/if}
+    <img
+      class={layer}
+      src={url + type + '.webp'}
+      alt=""
+      onerror={() => (failed[type] = true)}
+    />
+  </picture>
+{/snippet}
 
 <article {@attach animateCard} style:--strength={strength}>
   <a
@@ -81,18 +98,9 @@
             /><ellipse cx="205" cy="300" rx="12" ry="3" /></g
           >
         </svg>
-      {:else}<img
-          src={url + 'card'}
-          alt=""
-          onerror={() => (failed.card = true)}
-        />{/if}
+      {:else}{@render artwork('card')}{/if}
     </div>
-    {#if !failed.char}<img
-        class="character"
-        src={url + 'char'}
-        alt=""
-        onerror={() => (failed.char = true)}
-      />
+    {#if !failed.char}{@render artwork('char', 'character')}
     {:else if failed.card}
       <svg class="character buddy" viewBox="0 0 160 150" aria-hidden="true">
         <g
@@ -126,12 +134,8 @@
         </g>
       </svg>
     {/if}
-    {#if failed.title}<strong>{game.title}</strong>{:else}<img
-        class="word"
-        src={url + 'title'}
-        alt=""
-        onerror={() => (failed.title = true)}
-      />{/if}
+    {#if !failed.title}{@render artwork('title', 'word')}
+    {:else}<strong>{game.title}</strong>{/if}
   </a>
   <button
     {@attach bounce}
@@ -158,6 +162,9 @@
     justify-content: center;
     position: relative;
     border-radius: 9cqw;
+  }
+  picture {
+    display: contents;
   }
   .cover {
     position: absolute;

@@ -21,6 +21,9 @@ class Api::V1::GamesController < ApplicationController
     zip = attributes[:zip]
     return render json: { zip: ["is missing"] }, status: 422 unless uploaded_file?(zip)
 
+    refused_images = attach_converted(images)
+    return render json: refused_images, status: 422 unless refused_images.empty?
+
     GameFiles.unpack(zip.path) { |folder| @game.save_with_files!(folder) }
     render json: @game, status: :created
   rescue GameFiles::RefusedZip => error
@@ -63,20 +66,34 @@ class Api::V1::GamesController < ApplicationController
   end
 
   def show_img
-    user = User.find_by! user_name: params[:user]
-    game = Game.published.find_by! user_id: user.id, titleSlug: params[:game]
+    type, format = params.values_at(:type, :format)
+    return head :not_found unless Game::IMAGE_TYPES.include?(type) && Game::IMAGE_FORMATS.include?(format)
 
-    image = case params[:type]
-            when "char" then game.char_img
-            when "title" then game.title_img
-            when "card" then game.card_img
-            end
+    user = User.find_by user_name: params[:user]
+    game = user&.games&.published&.find_by(titleSlug: params[:game])
+    image = game&.public_send("#{type}_#{format}")
     return head :not_found unless image&.attached?
 
-    send_data image.download, type: 'image/png', disposition: 'inline'
+    expires_in 5.minutes, public: true
+    send_data image.download, type: "image/#{format}", disposition: "inline"
   end
 
   private
+
+  def attach_converted(images)
+    refused_images = images.each_pair.with_object({}) do |(field, image), refused|
+      next if left_empty?(image)
+
+      type = field.delete_suffix("_img")
+      Artwork.convert(image.path, pixel_art: @game.pixel_art?).each do |format, content|
+        @game.public_send("#{type}_#{format}").attach(io: StringIO.new(content), filename: "#{type}.#{format}")
+      end
+    rescue Artwork::RefusedImage => error
+      refused[field] = [error.message]
+    end
+    GC.start if images.values.any?(&:present?)
+    refused_images
+  end
 
   def game_params
     params.expect(game: [

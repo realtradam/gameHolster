@@ -19,7 +19,7 @@ Rails.application.routes.draw do
         get 'games', to: 'games#index'
         get 'games/:user/', to: 'games#show'
         get 'games/:user/:game', to: 'games#show'
-        get 'games_img/:user/:game', to: 'games#show_img'
+        get 'games_img/:user/:game/:type.:format', to: 'games#show_img'
         #resources :games
 
         # TAGS

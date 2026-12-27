@@ -104,13 +104,13 @@
           name="game[zip]"
         /></label
       >
-      {#each [['card', 'Cover (5:7)'], ['title', 'Title'], ['char', 'Character']] as [key, title]}
+      {#each [['card', 'Cover (5:7)'], ['title', 'Title image'], ['char', 'Character']] as [key, title]}
         <label
-          >{title} PNG<input
+          >{title}<input
             required
             class="file-input"
             type="file"
-            accept="image/png"
+            accept="image/*"
             name={'game[' + key + '_img]'}
           /></label
         >
