@@ -20,6 +20,11 @@ services:
       ASOBU_CORS_ORIGINS: ${ASOBU_CORS_ORIGINS:?required}
       ASOBU_HOSTS: ${ASOBU_HOSTS:?required}
       ASOBU_GAMES_HOST: ${ASOBU_GAMES_HOST:?required}
+      ASOBU_SITE_ORIGIN: ${ASOBU_SITE_ORIGIN:?required}
+      ASOBU_ADMIN: ${ASOBU_ADMIN:?required}
+      ASOBU_GITHUB_CLIENT_ID: ${ASOBU_GITHUB_CLIENT_ID:?required}
+      ASOBU_GITHUB_CLIENT_SECRET: ${ASOBU_GITHUB_CLIENT_SECRET:?required}
+      ASOBU_LOGIN_OPEN: ${ASOBU_LOGIN_OPEN:-}
     ports:
       # Bound to the server's loopback address, so other machines can't connect to it directly.
       - 127.0.0.1:13100:3000

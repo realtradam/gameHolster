@@ -75,8 +75,11 @@ GEM
       securerandom (>= 0.3)
       tzinfo (~> 2.0, >= 2.0.5)
       uri (>= 0.13.1)
+    anonymous_loader (0.1.7)
+      version_gem (~> 1.1, >= 1.1.19)
+    auth-sanitizer (0.2.7)
+      version_gem (~> 1.1, >= 1.1.18)
     base64 (0.3.0)
-    bcrypt (3.1.22)
     bigdecimal (4.1.4)
     bootsnap (1.27.0)
       msgpack (~> 1.5)
@@ -93,6 +96,12 @@ GEM
     drb (2.3.0)
     erb (6.1.0)
     erubi (1.13.1)
+    faraday (2.17.0)
+      faraday-net_http (>= 2.0, < 3.6)
+      json
+      logger
+    faraday-net_http (3.5.0)
+      net-http (~> 0.5)
     ffi (1.17.4-aarch64-linux-gnu)
     ffi (1.17.4-arm-linux-gnu)
     ffi (1.17.4-arm64-darwin)
@@ -101,6 +110,8 @@ GEM
     ffi (1.17.4-x86_64-linux-gnu)
     globalid (1.5.0)
       activesupport (>= 6.1)
+    hashie (6.1.0)
+      logger
     i18n (1.15.2)
       concurrent-ruby (~> 1.0)
     io-console (0.9.6)
@@ -110,6 +121,8 @@ GEM
       rdoc (>= 4.0.0)
       reline (>= 0.4.2)
     json (3.3.1)
+    jwt (3.5.0)
+      base64
     logger (1.7.0)
     loofah (2.25.3)
       crass (~> 1.0.2)
@@ -127,6 +140,11 @@ GEM
       drb (~> 2.0)
       prism (>= 1.5, < 3)
     msgpack (1.8.8)
+    multi_xml (0.9.1)
+      bigdecimal (>= 3.1, < 5)
+    net-http (0.11.1)
+      net-protocol (>= 0.3.0)
+      uri (>= 0.11.1)
     net-imap (0.7.0)
       date
       net-protocol
@@ -150,6 +168,27 @@ GEM
       racc (~> 1.4)
     nokogiri (1.19.7-x86_64-linux-gnu)
       racc (~> 1.4)
+    oauth2 (2.1.0)
+      anonymous_loader (~> 0.1, >= 0.1.5)
+      auth-sanitizer (~> 0.2, >= 0.2.5)
+      faraday (>= 0.17.3, < 4.0)
+      jwt (>= 1.0, < 4.0)
+      logger (~> 1.2)
+      multi_xml (~> 0.5)
+      rack (>= 1.2, < 4)
+      snaky_hash (~> 2.0, >= 2.0.9)
+      version_gem (~> 1.1, >= 1.1.17)
+    omniauth (2.4.3)
+      hashie (>= 3.5.2)
+      logger
+      rack (>= 2.2.8)
+      rack-protection (>= 2.2.0)
+    omniauth-github (2.0.1)
+      omniauth (~> 2.0)
+      omniauth-oauth2 (~> 1.8)
+    omniauth-oauth2 (1.10.2)
+      oauth2 (>= 2.0.26, < 3)
+      omniauth (~> 2.3, >= 2.3.1)
     pg (1.7.1)
     pg (1.7.1-aarch64-linux)
     pg (1.7.1-arm64-darwin)
@@ -171,6 +210,10 @@ GEM
     rack-cors (3.0.0)
       logger
       rack (>= 3.0.14)
+    rack-protection (4.2.2)
+      base64 (>= 0.1.0)
+      logger (>= 1.6.0)
+      rack (>= 3.0.0, < 4)
     rack-session (2.1.2)
       base64 (>= 0.1.0)
       rack (>= 3.0.0)
@@ -253,6 +296,9 @@ GEM
       repo-small-badge (~> 0.2.10)
       simplecov (~> 0.18)
     simplecov_json_formatter (0.1.4)
+    snaky_hash (2.0.11)
+      hashie (>= 0.1.0, < 7)
+      version_gem (~> 1.1, >= 1.1.18)
     thor (1.5.0)
     timeout (0.6.1)
     tsort (0.2.0)
@@ -262,6 +308,7 @@ GEM
       tzinfo (>= 1.0.0)
     uri (1.1.4)
     useragent (0.16.11)
+    version_gem (1.1.19)
     victor (0.3.4)
     websocket-driver (0.9.2)
       base64
@@ -278,9 +325,10 @@ PLATFORMS
   x86_64-linux
 
 DEPENDENCIES
-  bcrypt (~> 3.1.7)
   bootsnap
   debug
+  omniauth (~> 2.4)
+  omniauth-github (~> 2.0)
   pg (~> 1.1)
   puma (>= 5.0)
   rack-cors

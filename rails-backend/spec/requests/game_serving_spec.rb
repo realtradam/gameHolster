@@ -8,10 +8,10 @@ RSpec.describe "Game serving", type: :request do
     on_games_host { get "/game/uploader/moon-hopper/#{path}", headers: headers }
   end
 
-  def expect_games_without_session_digest(path)
+  def expect_games_without_session_token(path)
     expect(response).to have_http_status(:ok), path
     expect(response.body).to include("moon-hopper"), path
-    expect(response.body).not_to include(user.access_token_digest), path
+    expect(response.body).not_to include(user.session_token), path
   end
 
   it "does not serve game files on the API host" do
@@ -210,7 +210,7 @@ RSpec.describe "Game serving", type: :request do
     end
   end
 
-  it "never shows a user's session digest to visitors", :aggregate_failures do
+  it "never shows a user's session token to visitors", :aggregate_failures do
     publish_game!(user)
 
     %w[
@@ -219,7 +219,7 @@ RSpec.describe "Game serving", type: :request do
       /api/v1/games/uploader/moon-hopper
     ].each do |path|
       get path, headers: { "Cookie" => "" }
-      expect_games_without_session_digest(path)
+      expect_games_without_session_token(path)
     end
 
     %w[

@@ -16,7 +16,6 @@ export const api =
   (env.VITE_API_ORIGIN || (env.DEV ? 'http://localhost:3000' : '')) + '/api/v1'
 export const gameOrigin =
   env.VITE_GAME_ORIGIN || (env.DEV ? 'http://127.0.0.1:3000' : '')
-export const client = env.VITE_GITHUB_CLIENT_ID
 export const path = (g: Game) =>
   encodeURIComponent(g.user.user_name) + '/' + encodeURIComponent(g.titleSlug)
 export function bounce(node: HTMLElement) {

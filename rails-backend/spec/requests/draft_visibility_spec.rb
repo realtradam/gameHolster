@@ -47,13 +47,13 @@ RSpec.describe "Draft visibility", type: :request do
     end
   end
 
-  context "without a session cookie" do
+  context "without a login cookie" do
     let(:request_headers) { {} }
 
     include_examples "keeps drafts hidden"
   end
 
-  context "with the owner's session cookie" do
+  context "with the owner's login cookie" do
     let(:request_headers) { owner_headers(owner) }
 
     include_examples "keeps drafts hidden"

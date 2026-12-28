@@ -1,21 +1,34 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte'
-  import { api, client, pop } from './arcade'
+  import { api, pop } from './arcade'
   let { refresh }: { refresh: () => Promise<void> } = $props()
   let name = $state(''),
     busy = $state(true),
-    message = $state('')
+    message = $state(takeLoginError())
   let open = true
   onDestroy(() => (open = false))
   onMount(() => {
     fetch(api + '/auth/data', { credentials: 'include' })
       .then(async (r) => {
         if (r.ok) name = (await r.json())?.user_name || ''
-        else if (r.status !== 401) message = 'Session check failed.'
+        else if (r.status !== 401) addMessage('Session check failed.')
       })
-      .catch(() => (message = 'Cannot reach the API.'))
+      .catch(() => addMessage('Cannot reach the API.'))
       .finally(() => (busy = false))
   })
+  function takeLoginError() {
+    const address = new URL(location.href)
+    const error = address.searchParams.get('login_error')
+    if (error === null) return ''
+    address.searchParams.delete('login_error')
+    history.replaceState(history.state, '', address)
+    return error === 'closed'
+      ? 'Only the owner can sign in for now.'
+      : "Sign-in didn't work. Try again."
+  }
+  function addMessage(text: string) {
+    message = message ? `${message} ${text}` : text
+  }
   function refusalReasons(body: unknown) {
     if (!body || typeof body !== 'object' || Array.isArray(body)) return ''
     const sentences: string[] = []
@@ -65,8 +78,11 @@
   }
   async function logout() {
     try {
-      const r = await fetch(api + '/auth/logout', { credentials: 'include' })
-      if (!r.ok) throw Error()
+      const r = await fetch(api + '/auth/logout', {
+        method: 'DELETE',
+        credentials: 'include',
+      })
+      if (r.status !== 204) throw Error()
       name = ''
       message = ''
     } catch {
@@ -128,12 +144,9 @@
       >
     </form>
   {:else if busy}<span class="loading"></span>
-  {:else if client}<a
-      class="btn primary"
-      href={'https://github.com/login/oauth/authorize?client_id=' +
-        encodeURIComponent(client)}>Sign in with GitHub</a
-    >
-  {:else}<p>Set VITE_GITHUB_CLIENT_ID to enable GitHub sign-in.</p>{/if}
+  {:else}<form method="post" action={api + '/auth/github'}>
+      <button class="btn primary">Sign in with GitHub</button>
+    </form>{/if}
   {#if message}<p role="alert">{message}</p>{/if}
 </section>
 

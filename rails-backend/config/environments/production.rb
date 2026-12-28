@@ -93,8 +93,19 @@ Rails.application.configure do
   raise "ASOBU_GAMES_HOST must be one host name" unless games_host.match?(/\A[a-z0-9-]+(\.[a-z0-9-]+)*\z/)
   entries_covering_games_host = [games_host, ".#{games_host}", games_host.sub(/\A[^.]+/, "")]
   raise "ASOBU_HOSTS must not cover ASOBU_GAMES_HOST" if config.hosts.map(&:downcase).intersect?(entries_covering_games_host)
+  config.x.login_hosts = config.hosts.dup
   config.hosts << games_host
   config.x.games_host = games_host
+
+  config.x.github_client_id = ENV.fetch("ASOBU_GITHUB_CLIENT_ID").strip
+  raise "ASOBU_GITHUB_CLIENT_ID must not be blank" if config.x.github_client_id.empty?
+  config.x.github_client_secret = ENV.fetch("ASOBU_GITHUB_CLIENT_SECRET").strip
+  raise "ASOBU_GITHUB_CLIENT_SECRET must not be blank" if config.x.github_client_secret.empty?
+  config.x.admin = ENV.fetch("ASOBU_ADMIN").strip
+  raise "ASOBU_ADMIN must look like github:12345" unless config.x.admin.match?(/\A\w+:\w+\z/)
+  config.x.site_origin = ENV.fetch("ASOBU_SITE_ORIGIN").strip
+  raise "ASOBU_SITE_ORIGIN must be one origin without a path" unless config.x.site_origin.match?(%r{\Ahttps?://[^\s/?#,]+\z})
+  config.x.login_open = ENV["ASOBU_LOGIN_OPEN"] == "true"
 
   # Skip DNS rebinding protection for the default health check endpoint.
   config.host_authorization = { exclude: ->(request) { request.path == "/up" } }

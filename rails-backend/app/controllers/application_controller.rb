@@ -5,6 +5,7 @@ class ApplicationController < ActionController::API
   private
 
   def current_user
-    @current_user ||= User.find_by(access_token_digest: cookies[:session]) if cookies[:session].present?
+    session_token = cookies.encrypted[:login]
+    @current_user ||= User.find_by(session_token: session_token) if session_token.present?
   end
 end

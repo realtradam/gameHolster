@@ -4,9 +4,7 @@ require_relative "../support/game_uploads"
 RSpec.describe "Game upload", type: :request do
   let!(:user) { create_user }
 
-  it "refuses an upload without a session cookie when a user has no digest" do
-    create_user(user_name: "never_logged_in", access_token_digest: nil)
-
+  it "refuses an upload without a login cookie" do
     expect { upload_game(headers: {}) }.not_to change(Game, :count)
 
     expect(response).to have_http_status(:unauthorized)

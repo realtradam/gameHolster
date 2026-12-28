@@ -25,10 +25,10 @@ Rails.application.routes.draw do
         # TAGS
         get 'tags', to: 'tags#index'
 
-        # AUTH
-        get 'auth/callback', to: 'auth#callback'
         get 'auth/data', to: 'auth#data'
-        get 'auth/logout', to: 'auth#logout'
+        get 'auth/failure', to: 'auth#failure'
+        get 'auth/:provider/callback', to: 'auth#callback'
+        delete 'auth/logout', to: 'auth#logout'
 
       end
     end
