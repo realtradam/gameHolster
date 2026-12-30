@@ -37,6 +37,7 @@ Rails.application.configure do
   config.x.games_host = "games.example.com"
   config.x.login_hosts = ["www.example.com"]
   config.x.site_origin = "https://site.example.com"
+  config.x.upload_origin = "http://www.example.com"
   config.x.admin = "github:1001"
   config.x.github_client_id = "test-client-id"
   config.x.github_client_secret = "test-client-secret"

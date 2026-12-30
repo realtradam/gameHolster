@@ -1,7 +1,7 @@
 class Api::V1::AuthController < ApplicationController
   def data
     if current_user
-      render json: { id: current_user.id, user_name: current_user.user_name }
+      render json: { id: current_user.id, user_name: current_user.user_name, admin: current_user.admin? }
     else
       render json: { info: "Not logged in" }, status: 401
     end

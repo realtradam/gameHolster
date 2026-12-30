@@ -2,7 +2,7 @@ require "rails_helper"
 require_relative "../support/game_uploads"
 
 RSpec.describe "Game serving", type: :request do
-  let!(:user) { create_user }
+  let!(:user) { create_admin }
 
   def get_game_file(path, headers: {})
     on_games_host { get "/game/uploader/moon-hopper/#{path}", headers: headers }
@@ -265,7 +265,7 @@ RSpec.describe "Game serving", type: :request do
     end
 
     it "lists a user's games with the fields the frontends use" do
-      publish_game!(create_user(user_name: "someone_else"), title: "Other Game")
+      create_user(user_name: "someone_else").games.create!(title: "Other Game", status: :published)
 
       get "/api/v1/games/uploader"
 

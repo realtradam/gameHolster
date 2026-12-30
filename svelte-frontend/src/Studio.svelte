@@ -3,6 +3,7 @@
   import { api, pop } from './arcade'
   let { refresh }: { refresh: () => Promise<void> } = $props()
   let name = $state(''),
+    admin = $state(false),
     busy = $state(true),
     message = $state(takeLoginError())
   let open = true
@@ -10,8 +11,11 @@
   onMount(() => {
     fetch(api + '/auth/data', { credentials: 'include' })
       .then(async (r) => {
-        if (r.ok) name = (await r.json())?.user_name || ''
-        else if (r.status !== 401) addMessage('Session check failed.')
+        if (r.ok) {
+          const user = await r.json()
+          name = user?.user_name || ''
+          admin = user?.admin === true
+        } else if (r.status !== 401) addMessage('Session check failed.')
       })
       .catch(() => addMessage('Cannot reach the API.'))
       .finally(() => (busy = false))
@@ -48,11 +52,25 @@
     busy = true
     message = ''
     try {
-      const response = await fetch(api + '/games', {
+      let response = await fetch(api + '/upload_token', {
         method: 'POST',
         credentials: 'include',
-        body: data,
       })
+      if (response.ok) {
+        const { token, url } = await response.json()
+        try {
+          response = await fetch(url, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}` },
+            credentials: 'omit',
+            body: data,
+          })
+        } catch {
+          message =
+            "Can't reach the upload address. Turn on Tailscale, and allow local network access if the browser asks."
+          return
+        }
+      }
       if (response.status === 401) {
         name = ''
         message = 'Sign in again.'
@@ -98,6 +116,8 @@
       {name} ·
       <button class="link" disabled={busy} onclick={logout}>Sign out</button>
     </div>
+  {/if}
+  {#if name && admin}
     <form onsubmit={publish} {@attach pop}>
       <label>Title<input required class="input" name="game[title]" /></label>
       <label
@@ -144,7 +164,7 @@
       >
     </form>
   {:else if busy}<span class="loading"></span>
-  {:else}<form method="post" action={api + '/auth/github'}>
+  {:else if !name}<form method="post" action={api + '/auth/github'}>
       <button class="btn primary">Sign in with GitHub</button>
     </form>{/if}
   {#if message}<p role="alert">{message}</p>{/if}

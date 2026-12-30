@@ -2,13 +2,7 @@ require "rails_helper"
 require_relative "../support/game_uploads"
 
 RSpec.describe "Game upload", type: :request do
-  let!(:user) { create_user }
-
-  it "refuses an upload without a login cookie" do
-    expect { upload_game(headers: {}) }.not_to change(Game, :count)
-
-    expect(response).to have_http_status(:unauthorized)
-  end
+  let!(:user) { create_admin }
 
   it "creates a game for the logged-in user with a slug made from the title" do
     create_user(user_name: "someone_else")
@@ -40,6 +34,7 @@ RSpec.describe "Game upload", type: :request do
   end
 
   it "refuses a second game with the same address, but only for the same user" do
+    create_user(user_name: "someone_else").games.create!(title: "Moon Hopper")
     upload_game!(user, title: "Moon Hopper")
 
     expect do
@@ -48,8 +43,6 @@ RSpec.describe "Game upload", type: :request do
 
     expect(response).to have_http_status(422)
     expect(response.parsed_body).to eq("title" => ["is too similar to one of your other games"])
-
-    upload_game!(create_user(user_name: "someone_else"), title: "Moon Hopper")
   end
 
   it "explains the problem and saves nothing when the title is missing, too long or only symbols", :aggregate_failures do

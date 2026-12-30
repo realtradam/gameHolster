@@ -2,7 +2,8 @@ class Api::V1::GamesController < ApplicationController
   #skip_before_action :verify_authenticity_token
   before_action :allow_iframe, only: [:show_file]
   def create
-    return render json: { info: "Not logged in" }, status: 401 unless current_user
+    uploader = User.find_by_token_for(:upload, request.authorization.to_s.delete_prefix("Bearer "))
+    return render json: { info: "Not logged in" }, status: 401 unless uploader&.admin?
 
     attributes = game_params
     images = params[:game].slice(:card_img, :char_img, :title_img)
@@ -11,7 +12,7 @@ class Api::V1::GamesController < ApplicationController
     end
     return render json: invalid_images.transform_values { ["is not an uploaded file"] }, status: 422 unless invalid_images.empty?
 
-    @game = current_user.games.new(attributes.except(:status, :platform_tag, :zip))
+    @game = uploader.games.new(attributes.except(:status, :platform_tag, :zip))
     @game.status = attributes[:status].to_i
     @game.tags = Array(attributes[:platform_tag]).filter_map do |name|
       Tag.find_by(tag_type: "platform", name: name) unless name.to_s.include?("\0")

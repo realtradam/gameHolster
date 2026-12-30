@@ -1,5 +1,6 @@
 class User < ApplicationRecord
   has_secure_token :session_token
+  generates_token_for(:upload, expires_in: 1.hour) { session_token.last(10) }
   validates :provider, :identifier, :user_name, presence: true
   has_many :games
 

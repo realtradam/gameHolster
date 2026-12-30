@@ -7,7 +7,7 @@ RSpec.describe "Forged host headers", type: :request do
   end
 
   it "cannot switch a request between the API host and the games host", :aggregate_failures do
-    publish_game!(create_user)
+    publish_game!(create_admin)
 
     get "/api/v1/games", headers: claiming("games.example.com")
     expect(response).to have_http_status(:ok)

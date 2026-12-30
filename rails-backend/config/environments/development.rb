@@ -33,6 +33,7 @@ Rails.application.configure do
   config.x.games_host = "127.0.0.1"
   config.x.login_hosts = ["localhost"]
   config.x.site_origin = "http://localhost:5173"
+  config.x.upload_origin = "http://localhost:3000"
   config.x.admin = ENV["ASOBU_ADMIN"]
   config.x.github_client_id = ENV["ASOBU_GITHUB_CLIENT_ID"]
   config.x.github_client_secret = ENV["ASOBU_GITHUB_CLIENT_SECRET"]

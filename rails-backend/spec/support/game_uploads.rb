@@ -24,8 +24,12 @@ module GameUploads
      files, Rails.configuration.x.game_files_root.glob("*")]
   end
 
-  def create_user(user_name: "uploader")
-    User.create!(provider: "github", identifier: SecureRandom.uuid, user_name: user_name)
+  def create_user(user_name: "uploader", identifier: SecureRandom.uuid)
+    User.create!(provider: "github", identifier: identifier, user_name: user_name)
+  end
+
+  def create_admin
+    create_user(identifier: Rails.configuration.x.admin.delete_prefix("github:"))
   end
 
   def login_headers(session_token)
@@ -34,8 +38,12 @@ module GameUploads
     { "Cookie" => "login=#{Rack::Utils.escape(cookie_jar[:login])}" }
   end
 
+  def upload_token_headers(token)
+    { "Authorization" => "Bearer #{token}" }
+  end
+
   def owner_headers(user)
-    login_headers(user.session_token)
+    { **login_headers(user.session_token), **upload_token_headers(user.generate_token_for(:upload)) }
   end
 
   def on_games_host(games_host = Rails.configuration.x.games_host)

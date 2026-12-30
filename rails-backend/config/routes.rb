@@ -1,6 +1,7 @@
 Rails.application.routes.draw do
   on_games_host = ->(request) { request.host.casecmp?(Rails.configuration.x.games_host) }
   on_other_hosts = ->(request) { !on_games_host.call(request) }
+  on_upload_host = ->(request) { request.host.casecmp?(URI(Rails.configuration.x.upload_origin).host) }
 
   constraints on_games_host do
     get 'game/:user/:game/*path', to: 'api/v1/games#show_file', format: false
@@ -14,8 +15,10 @@ Rails.application.routes.draw do
     namespace :api do
       namespace :v1 do
 
-        # GAMES
-        post 'games', to: 'games#create'
+        constraints on_upload_host do
+          post 'games', to: 'games#create'
+        end
+        post 'upload_token', to: 'upload_tokens#create'
         get 'games', to: 'games#index'
         get 'games/:user/', to: 'games#show'
         get 'games/:user/:game', to: 'games#show'

@@ -105,6 +105,8 @@ Rails.application.configure do
   raise "ASOBU_ADMIN must look like github:12345" unless config.x.admin.match?(/\A\w+:\w+\z/)
   config.x.site_origin = ENV.fetch("ASOBU_SITE_ORIGIN").strip
   raise "ASOBU_SITE_ORIGIN must be one origin without a path" unless config.x.site_origin.match?(%r{\Ahttps?://[^\s/?#,]+\z})
+  config.x.upload_origin = ENV.fetch("ASOBU_UPLOAD_ORIGIN").strip
+  raise "ASOBU_UPLOAD_ORIGIN must be one origin without a path" unless config.x.upload_origin.match?(%r{\Ahttps?://[^\s/?#,]+\z})
   config.x.login_open = ENV["ASOBU_LOGIN_OPEN"] == "true"
 
   # Skip DNS rebinding protection for the default health check endpoint.

@@ -2,7 +2,7 @@ require "rails_helper"
 require_relative "../support/game_uploads"
 
 RSpec.describe "Draft visibility", type: :request do
-  let!(:owner) { create_user }
+  let!(:owner) { create_admin }
 
   def expect_only_published_game_listed(path)
     expect(response).to have_http_status(:ok), path

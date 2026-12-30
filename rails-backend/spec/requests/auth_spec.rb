@@ -57,7 +57,7 @@ RSpec.describe "Authentication", type: :request do
     expect(response).to redirect_to("https://site.example.com/#studio")
     expect(login_cookies.sole.downcase.strip.split("; ")).to include("httponly", "secure", "samesite=lax")
     get "/api/v1/auth/data"
-    expect(response.parsed_body).to eq("id" => User.sole.id, "user_name" => "octocat")
+    expect(response.parsed_body).to eq("id" => User.sole.id, "user_name" => "octocat", "admin" => true)
   end
 
   it "uses the same user in every browser and signs out all of them at once", :aggregate_failures do
